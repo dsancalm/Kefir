@@ -1,6 +1,6 @@
-import { utilityProcess } from 'electron'
 import { createRequire } from 'node:module'
 import { dirname } from 'node:path'
+import { forkWorker } from '../engine'
 import type { TellApart } from './index'
 import type { EmbedRequest, VoicesEvent } from './worker'
 
@@ -22,13 +22,13 @@ export function workerEnv(env: NodeJS.ProcessEnv, platform: string = process.pla
 }
 
 /**
- * One recording's voices told apart in a utility process of its own (worker.ts), gone when it is done. Stopped (a
+ * One recording's voices told apart in a process of its own (worker.ts; forkWorker, so outside Electron too), gone when it is done. Stopped (a
  * recording started on a small Mac, the meeting deleted): the process is killed and this rejects.
  * workerPath: the worker's bundle (out/main/voices.js).
  */
 export const voicesProcess = (workerPath: string): TellApart => (request, signal) => new Promise((resolve, reject) => {
   if (signal.aborted) { reject(new Error('stopped')); return }
-  const proc = utilityProcess.fork(workerPath, [], { serviceName: 'Yogurt Voices', env: workerEnv(process.env) })
+  const proc = forkWorker<VoicesEvent>(workerPath, { serviceName: 'Yogurt Voices', env: workerEnv(process.env) })
   let done = false, logged = 0
   const end = (fn: () => void) => { if (done) return; done = true; signal.removeEventListener('abort', stop); proc.kill(); fn() }
   const stop = () => end(() => reject(new Error('stopped')))
@@ -49,7 +49,7 @@ export const voicesProcess = (workerPath: string): TellApart => (request, signal
  * for the seconds a round takes, and none the rest of the time.
  */
 export const embedProcess = (workerPath: string) => (request: EmbedRequest): Promise<Array<[string, Float32Array]>> => new Promise((resolve, reject) => {
-  const proc = utilityProcess.fork(workerPath, [], { serviceName: 'Yogurt Voices', env: workerEnv(process.env) })
+  const proc = forkWorker<VoicesEvent>(workerPath, { serviceName: 'Yogurt Voices', env: workerEnv(process.env) })
   let done = false
   const end = (fn: () => void) => { if (done) return; done = true; proc.kill(); fn() }
   proc.on('message', (e: VoicesEvent) => end(() => (e.type === 'embedded' ? resolve(e.windows) : reject(new Error(e.type === 'error' ? e.message : 'an answer that was not asked for')))))

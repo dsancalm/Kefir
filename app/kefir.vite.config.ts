@@ -7,6 +7,8 @@ import { defineConfig } from 'vite'
  * ES modules (node-llama-cpp can't be required), with __dirname and require put in front as electron-vite does for
  * out/main. Packages stay in node_modules; `electron` is an empty stand-in.
  *   pnpm -C app exec vite build -c kefir.vite.config.ts && YOGURT_FAKE=1 node app/out/kefir/smoke.js
+ * kefird (packages/daemon) is built here too, as out/kefir/kefird.js, with the workers it forks (engine.js, voices.js)
+ * and its end-to-end check (e2e-meeting.js).
  */
 const cjsShim = [
   "import __kefir_module__ from 'node:module'",
@@ -24,7 +26,11 @@ export default defineConfig({
     target: 'node24',
     minify: false,
     rollupOptions: {
-      input: { smoke: resolve(import.meta.dirname, 'src/kefir/smoke.ts'), engine: resolve(import.meta.dirname, 'src/engine/worker.ts') },
+      input: {
+        smoke: resolve(import.meta.dirname, 'src/kefir/smoke.ts'), kefird: resolve(import.meta.dirname, '../packages/daemon/src/main.ts'),
+        'e2e-meeting': resolve(import.meta.dirname, '../packages/daemon/e2e/meeting.ts'),
+        engine: resolve(import.meta.dirname, 'src/engine/worker.ts'), voices: resolve(import.meta.dirname, 'src/main/voices/worker.ts'),
+      },
       output: { format: 'es', entryFileNames: '[name].js', chunkFileNames: '[name]-[hash].js', banner: cjsShim },
     },
   },

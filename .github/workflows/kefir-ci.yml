@@ -80,3 +80,7 @@ jobs:
         run: |
           pnpm -C app exec vite build -c kefir.vite.config.ts
           YOGURT_FAKE=1 node app/out/kefir/smoke.js
+      - name: kefird records a meeting end to end (fake meeting)
+        # Kefir phase 3: the daemon, driven through its socket as the CLI will be: models, start, stop, transcript, notes,
+        # call detection, SIGTERM, backups, the voices worker (packages/daemon/e2e/meeting.ts, built in the step above)
+        run: node app/out/kefir/e2e-meeting.js

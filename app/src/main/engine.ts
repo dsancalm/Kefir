@@ -1,6 +1,7 @@
 // the whole module, so plain Node (Kefir) can load this file too: there utilityProcess is missing and forkWorker forks
 import * as electron from 'electron'
 import { fork } from 'node:child_process'
+import { createInterface } from 'node:readline'
 import { CANCEL_MODEL, outOfGraphicsMemory, type EngineEvent, type EngineMessage, type EngineRequest } from '../shared/engine-protocol'
 export { outOfGraphicsMemory }
 import type { GpuProbe } from './hardware'
@@ -66,9 +67,9 @@ export interface Engine {
   dispose(): void
 }
 
-/** What the engine uses of its worker's process */
-export interface WorkerProc {
-  on(event: 'message', cb: (e: EngineEvent) => void): unknown
+/** What the engine (and the voices, with their own events) use of a worker's process */
+export interface WorkerProc<E = EngineEvent> {
+  on(event: 'message', cb: (e: E) => void): unknown
   on(event: 'exit', cb: (code: number) => void): unknown
   postMessage(message: unknown): void
   kill(): unknown
@@ -77,14 +78,19 @@ export interface WorkerProc {
  * A worker in a process of its own: an Electron utility process in the app. Outside Electron (Kefir, plain Node) a
  * child_process.fork with the same messages; 'advanced' serialization copies them as Electron's structured clone does.
  */
-export function forkWorker(path: string, o: { serviceName: string; env?: NodeJS.ProcessEnv }): WorkerProc {
-  if (electron.utilityProcess) return electron.utilityProcess.fork(path, [], o)
-  const child = fork(path, [], { serialization: 'advanced', ...(o.env ? { env: o.env } : {}) })
+export function forkWorker<E = EngineEvent>(path: string, o: { serviceName: string; env?: NodeJS.ProcessEnv }): WorkerProc<E> {
+  if (electron.utilityProcess) return electron.utilityProcess.fork(path, [], o) as WorkerProc<E>
+  const child = fork(path, [], { serialization: 'advanced', stdio: ['ignore', 'pipe', 'pipe', 'ipc'], ...(o.env ? { env: o.env } : {}) })
+  // what the worker and its native libraries print goes to this process's log (which rotates), not to an inherited stdout
+  createInterface({ input: child.stdout! }).on('line', (l) => console.info(`${o.serviceName}: ${l}`))
+  createInterface({ input: child.stderr! }).on('line', (l) => console.warn(`${o.serviceName}: ${l}`))
+  // a process that could not start or be signalled: said in the log (its 'exit', if any, still fails what waits on it)
+  child.on('error', (e) => console.error(`${o.serviceName}: worker process error`, e))
   return {
     on(event: string, cb: (...args: any[]) => void) { return child.on(event, cb) },
     postMessage(message) { child.send(message as object) },
     kill() { return child.kill() },
-  } as WorkerProc
+  } as WorkerProc<E>
 }
 
 /** load: checking the graphics or loading a model, where a graphics driver can crash the engine */

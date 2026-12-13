@@ -33,7 +33,8 @@ Yogurt's workflows (`ci.yml`, `release.yml`, `preview.yml` and the rest) stay in
 Kefir runs Yogurt's core (`app/src/main`) in plain Node, without Electron, with a few small edits. If a merge conflicts in one of these files, take Yogurt's version and apply the Kefir edit again:
 
 - `app/src/main/paths.ts`: outside Electron, `userDataDir()` is Kefir's own profile (`~/Library/Application Support/Kefir`, `~/.local/share/kefir`).
-- `app/src/main/engine.ts` and `app/src/engine/worker.ts`: the notes engine runs in a `child_process.fork` outside Electron (`forkWorker`).
+- `app/src/main/engine.ts` and `app/src/engine/worker.ts`: the notes engine runs in a `child_process.fork` outside Electron (`forkWorker`), whose output goes to kefird's log.
+- `app/src/main/voices/process.ts` and `app/src/main/voices/worker.ts`: telling voices apart runs in a process from `forkWorker` too, and the worker answers over Node's own channel when there is no `parentPort`.
 - The modules that looked in `process.resourcesPath` (`capture.ts`, `calendar.ts`, `vocab.ts`, `notificationBridge.ts`, `asr/server.ts`, `asr/speedCheck.ts`, `mcp/index.ts`) use `inResources()` from `app/src/main/resources.ts` instead.
 
-After a merge, look for new uses that need the same edit: `grep -rn "resourcesPath\|utilityProcess" app/src/main`. The ones left in `index.ts` and in the window, tray, dictation and voices code are expected for now. The CI step "Yogurt's core in plain Node" fails if the meeting core stops working without Electron.
+After a merge, look for new uses that need the same edit: `grep -rn "resourcesPath\|utilityProcess" app/src/main`. The ones left in `index.ts` and in the window, tray and dictation code are expected: kefird (`packages/daemon`) does not use them. The CI steps "Yogurt's core in plain Node" and "kefird records a meeting end to end" fail if the meeting core or the daemon stop working without Electron. kefird wires the core itself (`packages/daemon/src/core.ts`, a cut-down `index.ts`): when a merge changes how `index.ts` wires the meeting core (capture, transcription, voices, notes, setup), carry the change over.

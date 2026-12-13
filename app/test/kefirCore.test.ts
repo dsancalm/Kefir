@@ -8,6 +8,7 @@ vi.mock('electron', () => ({ default: {}, app: undefined, utilityProcess: undefi
 const { userDataDir } = await import('../src/main/paths')
 const { inResources, resourcesDir } = await import('../src/main/resources')
 const { forkWorker } = await import('../src/main/engine')
+const { voicesProcess } = await import('../src/main/voices/process')
 
 const platform = process.platform
 const onPlatform = (p: string) => Object.defineProperty(process, 'platform', { value: p })
@@ -66,5 +67,41 @@ describe('forkWorker outside Electron', () => {
     const exited = new Promise<number>((resolve) => proc.on('exit', resolve))
     proc.postMessage('quit')
     expect(await exited).toBe(3)
+  })
+  // under launchd the daemon's stdout is a file that never rotates: what a worker (or its native library) prints must
+  // go through this process's console, which writes the rotating log
+  it("passes what the worker prints to this process's log", async () => {
+    const noisy = join(dir, 'noisy.mjs')
+    writeFileSync(noisy, "console.log('loaded model'); console.error('a native warning')\n")
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {}), warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const proc = forkWorker(noisy, { serviceName: 'engine' })
+      await new Promise((resolve) => proc.on('exit', resolve))
+      await new Promise((r) => setTimeout(r, 50))
+      expect(info).toHaveBeenCalledWith('engine: loaded model')
+      expect(warn).toHaveBeenCalledWith('engine: a native warning')
+    } finally { info.mockRestore(); warn.mockRestore() }
+  })
+})
+
+describe('the voices process outside Electron', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'kefir-voices-'))
+  afterAll(() => rmSync(dir, { recursive: true, force: true }))
+  // a stand-in for voices/worker.ts: one result for the request it is given
+  const worker = join(dir, 'voices.mjs')
+  writeFileSync(worker, "process.on('message', (r) => process.send({ type: 'result', turns: [{ startMs: 0, endMs: r.spans[0].endMs, voice: 0 }], voices: 1 }))\n")
+
+  // telling speakers apart is in Kefir v1: it must run in a forked Node process, as the notes engine does
+  it('tells a recording apart in a forked Node process and resolves with its answer', async () => {
+    const told = await voicesProcess(worker)({ file: '/x.wav', helper: '', embedding: '', spans: [{ startMs: 0, endMs: 900 }] }, new AbortController().signal)
+    expect(told).toMatchObject({ turns: [{ startMs: 0, endMs: 900, voice: 0 }], voices: 1 })
+  })
+  it('kills the process and rejects when stopped', async () => {
+    const idle = join(dir, 'idle.mjs')
+    writeFileSync(idle, "process.on('message', () => {})\n")
+    const stop = new AbortController()
+    const told = voicesProcess(idle)({ file: '/x.wav', helper: '', embedding: '', spans: [] }, stop.signal)
+    stop.abort()
+    await expect(told).rejects.toThrow('stopped')
   })
 })
