@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readdirSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import type { Readable, Writable } from 'node:stream'
 import { isFake } from './paths'
+import { inResources } from './resources'
 import { fakeAudioDuration, fakeCaptureProc, joinFakeParts } from './fakeCapture'
 import type { RecordingStart } from './meeting'
 import { createCrashPolicy } from './crashPolicy'
@@ -188,7 +189,7 @@ export class Capture extends EventEmitter {
 export function audioHelperPath(): string {
   const file = helperFile('audio', process.platform)
   const candidates = [
-    process.resourcesPath && join(process.resourcesPath, 'bin', file),
+    inResources('bin', file),
     join(__dirname, '../../resources/bin', file),
     join(__dirname, '../../../resources/bin', file),
   ].filter((x): x is string => !!x)

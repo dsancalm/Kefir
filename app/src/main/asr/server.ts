@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { createServer } from 'node:net'
 import { availableParallelism } from 'node:os'
 import { basename, dirname, join } from 'node:path'
+import { inResources } from '../resources'
 import { helperFile } from '../../shared/platform'
 import { requestTimeoutMs } from './transcribe'
 
@@ -14,7 +15,7 @@ import { requestTimeoutMs } from './transcribe'
 export function whisperServerPath(): string {
   const file = helperFile('whisper', process.platform)
   const candidates = [
-    process.resourcesPath && join(process.resourcesPath, 'bin', file),
+    inResources('bin', file),
     join(__dirname, '../../resources/bin', file),
     join(__dirname, '../../../resources/bin', file),
     join(__dirname, '../../../../resources/bin', file),
@@ -30,7 +31,7 @@ const VAD_MODEL = 'ggml-silero-v6.2.0.bin'
  */
 export function vadModelPath(): string | undefined {
   const candidates = [
-    process.resourcesPath && join(process.resourcesPath, 'vad', VAD_MODEL),
+    inResources('vad', VAD_MODEL),
     join(__dirname, '../../resources/vad', VAD_MODEL),
     join(__dirname, '../../../resources/vad', VAD_MODEL),
     join(__dirname, '../../../../resources/vad', VAD_MODEL),
@@ -51,7 +52,7 @@ const windowsName = (pid: number): string | null =>
 export function parakeetServerPath(): string {
   const file = helperFile('parakeet', process.platform)
   const candidates = [
-    process.resourcesPath && join(process.resourcesPath, 'bin', file),
+    inResources('bin', file),
     join(__dirname, '../../resources/bin', file),
     join(__dirname, '../../../resources/bin', file),
     join(__dirname, '../../../../resources/bin', file),

@@ -1,10 +1,19 @@
 // a default import, so plain Node (local recording checks) can load this file too
 import electron from 'electron'
 import { readFileSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { isAbsolute, join } from 'node:path'
 
+/**
+ * Kefir (this core in plain Node, without Electron) keeps a profile of its own, apart from Yogurt's:
+ * ~/Library/Application Support/Kefir on a Mac, $XDG_DATA_HOME/kefir (~/.local/share/kefir) on Linux
+ */
+const kefirDataDir = (): string => process.platform === 'darwin'
+  ? join(homedir(), 'Library', 'Application Support', 'Kefir')
+  : join(process.env.XDG_DATA_HOME || join(homedir(), '.local', 'share'), 'kefir')
+
 /** One profile folder however Yogurt is started (dev, packaged): ~/Library/Application Support/Yogurt. YOGURT_USER_DATA uses a separate one (tests) */
-export const userDataDir = (): string => process.env.YOGURT_USER_DATA ?? join(electron.app.getPath('appData'), 'Yogurt')
+export const userDataDir = (): string => process.env.YOGURT_USER_DATA ?? (electron.app ? join(electron.app.getPath('appData'), 'Yogurt') : kefirDataDir())
 
 /**
  * Where the downloaded models live (5 to 12 GB): YOGURT_MODELS_DIR, else the folder the Windows installer asked for

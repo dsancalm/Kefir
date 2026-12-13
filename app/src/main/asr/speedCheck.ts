@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { inResources } from '../resources'
 import { AFTER_MEETING_RTF } from '@yogurt/picker'
 import type { SpeedDeps, SpeedResult } from '../setup'
 import { createWhisperServer, type WhisperServer } from './server'
@@ -15,7 +16,7 @@ const CLIP = 'clip.wav'
 /** the bundled clip (resources/speed, Windows and Linux builds only): John F. Kennedy, 15.4 s, 16 kHz mono */
 export function speedClipPath(): string | undefined {
   const candidates = [
-    process.resourcesPath && join(process.resourcesPath, 'speed', CLIP),
+    inResources('speed', CLIP),
     join(__dirname, '../../resources/speed', CLIP),
     join(__dirname, '../../../resources/speed', CLIP),
     join(__dirname, '../../../../resources/speed', CLIP),
