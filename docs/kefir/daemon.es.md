@@ -1,0 +1,47 @@
+<div align="center"><a href="daemon.md">English</a><span> · </span><strong>Español</strong></div>
+
+# kefird, el daemon de Kefir
+
+`kefird` (`packages/daemon`) ejecuta el núcleo de reuniones de Yogurt sin Electron y lo sirve por un socket local. La CLI `kefir` solo habla con él.
+
+```sh
+pnpm -C app native                                    # los helpers nativos, una vez
+pnpm -C app exec vite build -c kefir.vite.config.ts   # compila app/out/kefir/kefird.js
+node app/out/kefir/kefird.js                          # en primer plano; Ctrl+C lo para limpiamente
+node app/out/kefir/kefird.js install                  # como servicio: launchd (macOS) o systemd --user (Linux)
+node app/out/kefir/kefird.js uninstall
+```
+
+`YOGURT_FAKE=1` lo ejecuta con los sustitutos de Yogurt para el micro, la llamada y los modelos. `node app/out/kefir/e2e-meeting.js` ejecuta la prueba de principio a fin que pasa la CI de Kefir.
+
+## Qué hace
+
+- **Perfil:** `~/Library/Application Support/Kefir` (macOS) o `~/.local/share/kefir` (Linux), con permisos `0700`. Un solo `kefird` por perfil (`kefird.pid`); un segundo sale con 0.
+- **Grabación:** el micro y la llamada con los helpers de Yogurt. Al parar, la grabación se transcribe (nunca en directo), se separan las voces y se escriben las notas.
+- **Modelos:** se eligen para el equipo como hace Yogurt y se descargan la primera vez que una grabación los necesita. `status` muestra el progreso.
+- **Detección de llamadas** (`detect`): `off`, `notify` (por defecto: un aviso cuando empieza una llamada) o `auto` (graba la llamada). Una grabación ligada a una llamada se para cuando la llamada acaba.
+- **Logs:** `logs/kefird.log`, como mucho dos ficheros de 4 MB.
+- **Parada:** `SIGTERM`, `SIGINT` o `shutdown` paran la grabación en curso y la guardan; las transcripciones y notas pendientes siguen en el siguiente arranque.
+- **Actualizaciones:** una vez al día pregunta a GitHub Releases por la última versión de Kefir (`KEFIR_NO_UPDATE_CHECK=1` lo desactiva). La instalación es `kefir update`.
+
+## API
+
+JSON-RPC 2.0 en `kefir.sock` dentro del perfil (permisos `0600`), un mensaje JSON por línea en cada sentido. Errores: código `1` cuando se rechaza la petición (por ejemplo "Already recording") y los códigos negativos de JSON-RPC en el resto.
+
+| Método | Parámetros | Resultado |
+| --- | --- | --- |
+| `ping` | | `"pong"` |
+| `version` | | versión, Node, plataforma |
+| `status` | | grabación, progreso de modelos y del modelo de voces, reuniones en proceso, detección, actualización |
+| `start` | `title?`, `mic?` | la reunión iniciada |
+| `stop` | `id?` | la reunión parada |
+| `list` | `limit?`, `search?` | reuniones, de la más nueva a la más antigua |
+| `show` | `id` | la reunión, sus notas y su transcripción |
+| `delete` | `id` | borra la reunión y su grabación |
+| `devices` | | los micrófonos y el elegido |
+| `config.get` | `key?` | `detect`, `mic`, `spoken`, `speakers` |
+| `config.set` | `key`, `value` | toda la configuración |
+| `backup.export` | `path` (absoluta) | un zip con el formato de backup de Yogurt |
+| `backup.import` | `path` (absoluta) | reuniones añadidas y omitidas |
+| `update.check` | | la última versión y si es más nueva |
+| `shutdown` | | para limpiamente |

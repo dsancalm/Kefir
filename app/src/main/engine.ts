@@ -66,9 +66,9 @@ export interface Engine {
   dispose(): void
 }
 
-/** What the engine uses of its worker's process */
-export interface WorkerProc {
-  on(event: 'message', cb: (e: EngineEvent) => void): unknown
+/** What the engine (and the voices, with their own events) use of a worker's process */
+export interface WorkerProc<E = EngineEvent> {
+  on(event: 'message', cb: (e: E) => void): unknown
   on(event: 'exit', cb: (code: number) => void): unknown
   postMessage(message: unknown): void
   kill(): unknown
@@ -77,14 +77,14 @@ export interface WorkerProc {
  * A worker in a process of its own: an Electron utility process in the app. Outside Electron (Kefir, plain Node) a
  * child_process.fork with the same messages; 'advanced' serialization copies them as Electron's structured clone does.
  */
-export function forkWorker(path: string, o: { serviceName: string; env?: NodeJS.ProcessEnv }): WorkerProc {
-  if (electron.utilityProcess) return electron.utilityProcess.fork(path, [], o)
+export function forkWorker<E = EngineEvent>(path: string, o: { serviceName: string; env?: NodeJS.ProcessEnv }): WorkerProc<E> {
+  if (electron.utilityProcess) return electron.utilityProcess.fork(path, [], o) as WorkerProc<E>
   const child = fork(path, [], { serialization: 'advanced', ...(o.env ? { env: o.env } : {}) })
   return {
     on(event: string, cb: (...args: any[]) => void) { return child.on(event, cb) },
     postMessage(message) { child.send(message as object) },
     kill() { return child.kill() },
-  } as WorkerProc
+  } as WorkerProc<E>
 }
 
 /** load: checking the graphics or loading a model, where a graphics driver can crash the engine */

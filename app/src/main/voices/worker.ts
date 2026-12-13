@@ -55,9 +55,11 @@ const inThread = (affinity: number[][], p: number) => new Promise<Level>((resolv
 if (!isMainThread) {
   const { affinity, p } = workerData as { affinity: number[][]; p: number }
   parentPort!.postMessage(spectral(affinity, p))
-} else process.parentPort.on('message', ({ data }: { data: VoicesRequest | EmbedRequest }) => {
-  const send = (e: VoicesEvent) => process.parentPort.postMessage(e)
-  void (async () => {
+} else {
+  // an Electron utility process in the app (parentPort); outside Electron (Kefir) a child_process.fork, with Node's own channel
+  const port = process.parentPort
+  const send = (e: VoicesEvent) => { if (port) port.postMessage(e); else process.send?.(e) }
+  const handle = (data: VoicesRequest | EmbedRequest) => void (async () => {
     try {
       if ('embed' in data) {
         // one thread: the meeting is still being recorded and transcribed on the others
@@ -82,4 +84,10 @@ if (!isMainThread) {
       send({ type: 'error', message: e instanceof Error ? e.message : String(e) })
     }
   })()
-})
+  if (port) port.on('message', ({ data }: { data: VoicesRequest | EmbedRequest }) => handle(data))
+  else {
+    process.on('message', (data) => handle(data as VoicesRequest | EmbedRequest))
+    // the process that forked it is gone: nothing will ask again
+    process.on('disconnect', () => process.exit(0))
+  }
+}

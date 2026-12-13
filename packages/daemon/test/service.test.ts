@@ -1,0 +1,74 @@
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it } from 'vitest'
+import { install, LABEL, launchdPlist, plistPath, systemdUnit, uninstall, unitPath } from '../src/service'
+
+const dirs: string[] = []
+const home = () => { const d = mkdtempSync(join(tmpdir(), 'kefir-svc-')); dirs.push(d); return d }
+afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }) })
+const launch = { node: '/opt/kefir/node/bin/node', script: '/opt/kefir/app/out/kefir/kefird.js', env: { KEFIR_RESOURCES: '/opt/kefir/resources' } }
+
+describe('the launchd agent (macOS)', () => {
+  const plist = launchdPlist(launch, '/Users/dioni/Library/Application Support/Kefir/logs')
+  it('runs this Node with kefird and its environment, at login', () => {
+    expect(plist).toContain(`<key>Label</key><string>${LABEL}</string>`)
+    expect(plist).toMatch(/<array>\s*<string>\/opt\/kefir\/node\/bin\/node<\/string>\s*<string>\/opt\/kefir\/app\/out\/kefir\/kefird.js<\/string>\s*<\/array>/)
+    expect(plist).toContain('<key>KEFIR_RESOURCES</key><string>/opt/kefir/resources</string>')
+    expect(plist).toContain('<key>RunAtLoad</key><true/>')
+  })
+  it('starts it again after a crash but not after a clean stop (an already running daemon leaves with 0)', () => {
+    expect(plist).toMatch(/<key>KeepAlive<\/key>\s*<dict><key>SuccessfulExit<\/key><false\/><\/dict>/)
+  })
+  it('escapes XML in paths', () => {
+    expect(launchdPlist({ ...launch, script: '/a&b/<k>.js' }, '/l')).toContain('<string>/a&amp;b/&lt;k&gt;.js</string>')
+  })
+  it('install writes the agent and bootstraps it in the GUI session; uninstall boots it out and removes it', () => {
+    const h = home(), ran: string[] = []
+    const run = (cmd: string, args: string[]) => { ran.push([cmd, ...args].join(' ')) }
+    const file = install(launch, { logDir: join(h, 'logs'), platform: 'darwin', run, uid: 501, home: h })
+    expect(file).toBe(plistPath(h))
+    expect(readFileSync(file, 'utf8')).toContain(LABEL)
+    // launchd won't create the folder of its output file
+    expect(existsSync(join(h, 'logs'))).toBe(true)
+    expect(ran).toEqual([`launchctl bootstrap gui/501 ${file}`])
+    ran.length = 0
+    // again: the loaded one is booted out first, or bootstrap refuses
+    install(launch, { logDir: join(h, 'logs'), platform: 'darwin', run, uid: 501, home: h })
+    expect(ran).toEqual([`launchctl bootout gui/501/${LABEL}`, `launchctl bootstrap gui/501 ${file}`])
+    expect(uninstall({ platform: 'darwin', run, uid: 501, home: h })).toBe(file)
+    expect(existsSync(file)).toBe(false)
+    expect(uninstall({ platform: 'darwin', run: () => { throw new Error('not loaded') }, uid: 501, home: h })).toBeNull()
+  })
+})
+
+describe('the systemd user unit (Linux)', () => {
+  it('runs kefird, restarts it after a failure and stops it with SIGTERM (kefird saves the recording)', () => {
+    const unit = systemdUnit(launch)
+    expect(unit).toContain('ExecStart=/opt/kefir/node/bin/node /opt/kefir/app/out/kefir/kefird.js')
+    expect(unit).toContain('Environment=KEFIR_RESOURCES=/opt/kefir/resources')
+    expect(unit).toContain('Restart=on-failure')
+    expect(unit).toContain('KillSignal=SIGTERM')
+    expect(unit).toContain('WantedBy=default.target')
+  })
+  it('quotes paths with spaces and doubles % (a systemd specifier)', () => {
+    const unit = systemdUnit({ node: '/home/a b/node', script: '/k/100%/kefird.js', env: { XDG_DATA_HOME: '/home/a b/data' } })
+    expect(unit).toContain('ExecStart="/home/a b/node" /k/100%%/kefird.js')
+    expect(unit).toContain('Environment="XDG_DATA_HOME=/home/a b/data"')
+  })
+  it('install writes the unit where systemd --user reads it, enables and (re)starts it; uninstall undoes it', () => {
+    const h = home(), ran: string[] = []
+    const run = (cmd: string, args: string[]) => { ran.push([cmd, ...args].join(' ')) }
+    const file = install(launch, { logDir: '/l', platform: 'linux', run, home: h, env: {} })
+    expect(file).toBe(join(h, '.config', 'systemd', 'user', 'kefir.service'))
+    expect(ran).toEqual(['systemctl --user daemon-reload', 'systemctl --user enable kefir.service', 'systemctl --user restart kefir.service'])
+    expect(unitPath({ XDG_CONFIG_HOME: '/cfg' }, h)).toBe('/cfg/systemd/user/kefir.service')
+    ran.length = 0
+    expect(uninstall({ platform: 'linux', run, home: h, env: {} })).toBe(file)
+    expect(existsSync(file)).toBe(false)
+    expect(ran).toEqual(['systemctl --user disable --now kefir.service', 'systemctl --user daemon-reload'])
+  })
+  it('says plainly that other systems have no service', () => {
+    expect(() => install(launch, { logDir: '/l', platform: 'win32', run: () => {} })).toThrow(/macOS and Linux only/)
+  })
+})

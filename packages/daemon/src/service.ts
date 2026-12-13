@@ -1,0 +1,122 @@
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { homedir, userInfo } from 'node:os'
+import { dirname, join } from 'node:path'
+
+/**
+ * `kefir daemon install|uninstall`: kefird as a service of the user's session, started at login and again if it crashes
+ * (launchd on a Mac, systemd --user on Linux). It can always be run by hand instead (`kefir daemon start`).
+ */
+export const LABEL = 'io.github.dsancalm.kefir.daemon'
+export const UNIT = 'kefir.service'
+
+/** what to run: this Node with kefird's script, and the environment it needs (KEFIR_RESOURCES and the like) */
+export type Launch = { node: string; script: string; env: Record<string, string> }
+
+const xml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+/** the LaunchAgent: at login, and again after a crash (not after a clean exit); its own output goes to the profile's logs */
+export function launchdPlist(l: Launch, logDir: string): string {
+  const env = Object.entries(l.env)
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>${LABEL}</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>${xml(l.node)}</string>
+    <string>${xml(l.script)}</string>
+  </array>
+${env.length ? `  <key>EnvironmentVariables</key>
+  <dict>
+${env.map(([k, v]) => `    <key>${xml(k)}</key><string>${xml(v)}</string>`).join('\n')}
+  </dict>
+` : ''}  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key>
+  <dict><key>SuccessfulExit</key><false/></dict>
+  <key>ProcessType</key><string>Interactive</string>
+  <key>StandardOutPath</key><string>${xml(join(logDir, 'kefird.out.log'))}</string>
+  <key>StandardErrorPath</key><string>${xml(join(logDir, 'kefird.out.log'))}</string>
+</dict>
+</plist>
+`
+}
+
+/** systemd quotes: % doubled (its specifiers), a word with spaces or quotes in "", with \\ and \" escaped */
+const sd = (raw: string) => { const s = raw.replace(/%/g, '%%'); return /^[A-Za-z0-9_@%+=:,./-]+$/.test(s) ? s : `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"` }
+
+/** the user unit: started with the session, again after a crash; SIGTERM stops it cleanly (kefird saves the recording) */
+export function systemdUnit(l: Launch): string {
+  return `[Unit]
+Description=Kefir meeting recorder (kefird)
+After=pipewire.service pipewire-pulse.service
+
+[Service]
+Type=simple
+ExecStart=${sd(l.node)} ${sd(l.script)}
+${Object.entries(l.env).map(([k, v]) => `Environment=${sd(`${k}=${v}`)}`).join('\n')}
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=60
+
+[Install]
+WantedBy=default.target
+`
+}
+
+export const plistPath = (home = homedir()) => join(home, 'Library', 'LaunchAgents', `${LABEL}.plist`)
+export const unitPath = (env: NodeJS.ProcessEnv = process.env, home = homedir()) => join(env.XDG_CONFIG_HOME || join(home, '.config'), 'systemd', 'user', UNIT)
+
+export type Run = (cmd: string, args: string[]) => void
+const realRun: Run = (cmd, args) => { execFileSync(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'], timeout: 30_000 }) }
+
+/** writes the service file and starts it; installing again replaces it (a new Node or a moved Kefir) */
+export function install(l: Launch, o: { logDir: string; platform?: string; run?: Run; uid?: number; home?: string; env?: NodeJS.ProcessEnv }): string {
+  const platform = o.platform ?? process.platform, run = o.run ?? realRun
+  if (platform === 'darwin') {
+    const file = plistPath(o.home)
+    const domain = `gui/${o.uid ?? userInfo().uid}`
+    // an older one is unloaded first, or bootstrap refuses
+    if (existsSync(file)) try { run('launchctl', ['bootout', `${domain}/${LABEL}`]) } catch { /* not loaded */ }
+    mkdirSync(dirname(file), { recursive: true })
+    // launchd does not make the folder of its output file
+    mkdirSync(o.logDir, { recursive: true })
+    writeFileSync(file, launchdPlist(l, o.logDir))
+    run('launchctl', ['bootstrap', domain, file])
+    return file
+  }
+  if (platform === 'linux') {
+    const file = unitPath(o.env, o.home)
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(file, systemdUnit(l))
+    run('systemctl', ['--user', 'daemon-reload'])
+    run('systemctl', ['--user', 'enable', UNIT])
+    // started now; one already running is restarted, so a changed unit takes effect
+    run('systemctl', ['--user', 'restart', UNIT])
+    return file
+  }
+  throw new Error(`Kefir runs as a service on macOS and Linux only (this is ${platform})`)
+}
+
+/** stops the service and removes its file; nothing to remove is fine */
+export function uninstall(o: { platform?: string; run?: Run; uid?: number; home?: string; env?: NodeJS.ProcessEnv } = {}): string | null {
+  const platform = o.platform ?? process.platform, run = o.run ?? realRun
+  if (platform === 'darwin') {
+    const file = plistPath(o.home)
+    try { run('launchctl', ['bootout', `gui/${o.uid ?? userInfo().uid}/${LABEL}`]) } catch { /* not loaded */ }
+    if (!existsSync(file)) return null
+    rmSync(file, { force: true })
+    return file
+  }
+  if (platform === 'linux') {
+    const file = unitPath(o.env, o.home)
+    try { run('systemctl', ['--user', 'disable', '--now', UNIT]) } catch { /* not enabled */ }
+    if (!existsSync(file)) return null
+    rmSync(file, { force: true })
+    try { run('systemctl', ['--user', 'daemon-reload']) } catch { /* no user session: the file is gone anyway */ }
+    return file
+  }
+  throw new Error(`Kefir runs as a service on macOS and Linux only (this is ${platform})`)
+}
