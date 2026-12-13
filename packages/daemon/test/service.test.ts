@@ -57,9 +57,11 @@ describe('the systemd user unit (Linux)', () => {
     expect(unit).toContain('KillMode=mixed')
     expect(unit).toContain('WantedBy=default.target')
   })
-  it('quotes paths with spaces and doubles % and $ (which systemd expands, even in quotes)', () => {
-    const unit = systemdUnit({ node: '/home/a b/node', script: '/k/100%/$HOME/kefird.js', env: { XDG_DATA_HOME: '/home/a b/data' } })
+  it('quotes paths with spaces and doubles % everywhere and $ in ExecStart (which systemd expands there, even in quotes)', () => {
+    const unit = systemdUnit({ node: '/home/a b/node', script: '/k/100%/$HOME/kefird.js', env: { XDG_DATA_HOME: '/home/a b/data', KEFIR_RESOURCES: '/opt/a$b' } })
     expect(unit).toContain('ExecStart="/home/a b/node" "/k/100%%/$$HOME/kefird.js"')
+    // Environment= takes $ as it is: doubled, the daemon would get a wrong path
+    expect(unit).toContain('Environment="KEFIR_RESOURCES=/opt/a$b"')
     expect(unit).toContain('Environment="XDG_DATA_HOME=/home/a b/data"')
   })
   it('install writes the unit where systemd --user reads it, enables and (re)starts it; uninstall undoes it', () => {

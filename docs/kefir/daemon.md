@@ -26,7 +26,7 @@ node app/out/kefir/kefird.js uninstall
 
 ## API
 
-JSON-RPC 2.0 on `kefir.sock` in the profile (mode `0600`), one JSON message per line each way. Errors: code `1` when the request is refused (for example "Already recording"), JSON-RPC's own negative codes otherwise.
+JSON-RPC 2.0 on `kefir.sock` in the profile (mode `0600`), one JSON message per line each way. Errors: code `1` when the request is refused (for example "Already recording"), JSON-RPC's own negative codes otherwise. While kefird stops (saving a recording) only `ping` is answered; everything else gets code `1` "kefird is stopping", and a kefird started meanwhile leaves: wait for the process to exit before starting it again.
 
 | Method | Params | Result |
 | --- | --- | --- |

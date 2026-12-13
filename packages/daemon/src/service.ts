@@ -50,7 +50,9 @@ ${env.map(([k, v]) => `    <key>${xml(k)}</key><string>${xml(v)}</string>`).join
 }
 
 /** systemd quotes: % doubled (its specifiers), a word with spaces or quotes in "", with \\ and \" escaped */
-const sd = (raw: string) => { const s = raw.replace(/%/g, '%%').replace(/\$/g, '$$$$'); return /^[A-Za-z0-9_@%+=:,./-]+$/.test(s) ? s : `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"` }
+const sd = (raw: string) => { const s = raw.replace(/%/g, '%%'); return /^[A-Za-z0-9_@%+=:,./-]+$/.test(s) ? s : `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"` }
+/** a word of ExecStart=, where systemd also expands $ (even in quotes; not in Environment=) */
+const exec = (raw: string) => sd(raw.replace(/\$/g, '$$$$'))
 
 /** the user unit: started with the session, again after a crash; SIGTERM stops it cleanly (kefird saves the recording) */
 export function systemdUnit(l: Launch): string {
@@ -60,7 +62,7 @@ After=pipewire.service pipewire-pulse.service
 
 [Service]
 Type=simple
-ExecStart=${sd(l.node)} ${sd(l.script)}
+ExecStart=${exec(l.node)} ${exec(l.script)}
 ${Object.entries(l.env).map(([k, v]) => `Environment=${sd(`${k}=${v}`)}`).join('\n')}
 Restart=on-failure
 RestartSec=5
