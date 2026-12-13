@@ -61,12 +61,16 @@ jobs:
         env:
           YOGURT_NO_WHISPER: ${{ runner.os == 'Linux' && '1' || '' }}
         run: pnpm -C app native
-      - name: The helpers start
-        shell: bash
+      - name: The helpers start (Linux)
+        # helpers-smoke.mjs checks the Linux and Windows helper layout (yogurt-system, the word list...), not the Mac one
+        if: runner.os == 'Linux'
         run: |
-          if [ "$RUNNER_OS" = Linux ]; then
-            pulseaudio --start --exit-idle-time=-1
-            node app/scripts/helpers-smoke.mjs --resources app/resources --no-whisper
-          else
-            node app/scripts/helpers-smoke.mjs --resources app/resources
-          fi
+          pulseaudio --start --exit-idle-time=-1
+          node app/scripts/helpers-smoke.mjs --resources app/resources --no-whisper
+      - name: The helpers start (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          cd app/resources/bin
+          ls -l yogurt-audio yogurt-mac yogurt-mcp whisper-server parakeet-server
+          { ./yogurt-audio 2>&1 || true; } | grep -q 'usage: yogurt-audio'
+          ./parakeet-server --help >/dev/null
