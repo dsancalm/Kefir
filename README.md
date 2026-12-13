@@ -35,6 +35,10 @@ Kefir is a light, terminal-only version of [Yogurt](https://github.com/FrigadeHQ
 5. Kefir branding, packaging and releases.
 6. Real-world test on macOS with Microsoft Teams.
 
+## Models and credits
+
+Kefir uses the same models as Yogurt and downloads them from their publishers. Transcription uses Parakeet TDT 0.6B v3 (NVIDIA, CC BY 4.0) for the 25 languages it covers and Whisper (MIT) for the rest, both through whisper.cpp; on supported Macs, Apple SpeechAnalyzer too. Speakers are told apart by voice with TitaNet Large (NVIDIA, CC BY 4.0) through sherpa-onnx and ONNX Runtime. Summaries use a local open-weight model from the Gemma 4, gpt-oss or Qwen3 families (Apache-2.0), run through llama.cpp. Full credits are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
 ## Licence
 
 Kefir is distributed under the MIT License with the [Commons Clause](https://commonsclause.com/): you may use, change and share it, but not sell it or a service whose value comes substantially from it. Because of the Commons Clause, Kefir is source-available rather than open source as the OSI defines it. Code taken unchanged from Yogurt remains available under the plain MIT License from [the upstream repository](https://github.com/FrigadeHQ/yogurt). See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); models keep their own licences.
