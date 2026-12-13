@@ -160,12 +160,16 @@ export async function runDaemon(o: { workerDir: string }): Promise<void> {
   const stop = (why: string) => stopping ??= (async () => {
     console.info(`kefird stopping (${why})`)
     detection.stop(); updates.stop()
-    server?.close()
+    // the socket keeps answering ping while the recording is saved, so a kefird started meanwhile sees this one is
+    // still here and leaves, instead of taking the lock over; anything else is refused
+    for (const name of Object.keys(methods)) if (name !== 'ping') methods[name] = () => { throw new RpcError('kefird is stopping', 1) }
     const done = core.shutdown().catch((e) => console.error('stopping the core failed', e))
     // never hang a logout: what is not saved in 30 s is left for the next start
     await Promise.race([done, new Promise((r) => setTimeout(r, 30_000).unref())])
     audioHelper.killAll()
-    rmSync(sock, { force: true })
+    server?.close()
+    // a kefird that took the lock over meanwhile (this one stopped answering) has its own socket there now
+    if (lock.ours()) rmSync(sock, { force: true })
     lock.release()
     console.info('kefird stopped')
     process.exit(0)

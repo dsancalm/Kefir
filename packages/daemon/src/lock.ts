@@ -16,7 +16,7 @@ const alive = (pid: number): boolean => {
  * daemon that is still starting has not opened its socket yet). After a takeover it looks again a moment later: two
  * daemons that found the same stale lock can each remove it and publish their own, and the later one's stands.
  */
-export async function lockProfile(profile: string, o: { answers(): Promise<boolean>; graceMs?: number; settleMs?: number }): Promise<{ release(): void } | { heldBy: number }> {
+export async function lockProfile(profile: string, o: { answers(): Promise<boolean>; graceMs?: number; settleMs?: number }): Promise<{ ours(): boolean; release(): void } | { heldBy: number }> {
   const file = lockFile(profile)
   const owner = () => { try { return Number(readFileSync(file, 'utf8').trim()) } catch { return NaN } }
   const mine = join(profile, `.kefird.pid.${process.pid}`)
@@ -31,7 +31,7 @@ export async function lockProfile(profile: string, o: { answers(): Promise<boole
           const now = owner()
           if (now !== process.pid) return { heldBy: now }
         }
-        return { release: () => { if (owner() === process.pid) rmSync(file, { force: true }) } }
+        return { ours: () => owner() === process.pid, release: () => { if (owner() === process.pid) rmSync(file, { force: true }) } }
       } catch (e) {
         if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e
       }

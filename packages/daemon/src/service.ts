@@ -50,7 +50,7 @@ ${env.map(([k, v]) => `    <key>${xml(k)}</key><string>${xml(v)}</string>`).join
 }
 
 /** systemd quotes: % doubled (its specifiers), a word with spaces or quotes in "", with \\ and \" escaped */
-const sd = (raw: string) => { const s = raw.replace(/%/g, '%%'); return /^[A-Za-z0-9_@%+=:,./-]+$/.test(s) ? s : `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"` }
+const sd = (raw: string) => { const s = raw.replace(/%/g, '%%').replace(/\$/g, '$$$$'); return /^[A-Za-z0-9_@%+=:,./-]+$/.test(s) ? s : `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"` }
 
 /** the user unit: started with the session, again after a crash; SIGTERM stops it cleanly (kefird saves the recording) */
 export function systemdUnit(l: Launch): string {
