@@ -34,7 +34,7 @@ type Daemon = { proc: ChildProcess; profile: string; sock: string; out: () => st
 async function startDaemon(profile: string): Promise<Daemon> {
   let out = ''
   // the fixtures in English; downloads slow enough to be seen in status
-  const proc = spawn(process.execPath, [kefird], { env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: profile, YOGURT_FAKE_STEP_MS: '300', KEFIR_LANGUAGES: 'en-US' }, stdio: ['ignore', 'pipe', 'pipe'] })
+  const proc = spawn(process.execPath, [kefird], { env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: profile, YOGURT_FAKE_STEP_MS: '300', YOGURT_FAKE_CALL_GONE_MS: '1000', KEFIR_LANGUAGES: 'en-US' }, stdio: ['ignore', 'pipe', 'pipe'] })
   proc.stdout!.on('data', (d) => { out += d })
   proc.stderr!.on('data', (d) => { out += d })
   const exit = new Promise<number | null>((resolve) => proc.on('exit', resolve))
@@ -65,7 +65,7 @@ async function main() {
   try { await call(a.sock, 'nope'); check(false, 'an unknown method is refused') } catch (e) { check(e instanceof DaemonError && e.code === -32601, 'an unknown method is refused (-32601)') }
 
   // models: none until the first recording needs them
-  check((await status()).models.phase === 'checking' && !existsSync(join(profile, 'models')), 'no model is downloaded before the first recording')
+  check((await status()).models.phase === 'idle' && !existsSync(join(profile, 'models')), 'no model is downloaded before the first recording')
 
   const started = await call<{ id: string }>(a.sock, 'start', { title: 'Launch plan' })
   check((await status()).recording?.id === started.id, 'start: the meeting is recording')
@@ -104,7 +104,17 @@ async function main() {
   const during = await call<{ id: string }>(a.sock, 'start', { title: 'Weekly sync' })
   await call(a.sock, 'fake.signals', { micApps: [{ bundleId: 'com.microsoft.teams2', name: 'Microsoft Teams' }] })
   check((await status()).recording?.app === 'Teams', 'notify: a recording started by hand during a Teams call belongs to that call')
-  await call(a.sock, 'stop', { id: during.id })
+  // Teams lets go of the mic and both tracks have been quiet a minute: the call is over and its recording stops by itself
+  const quiet = 120_000
+  await call(a.sock, 'fake.signals', { micApps: [], silentMs: quiet })
+  await sleep(1_500)
+  await call(a.sock, 'fake.signals', { micApps: [], silentMs: quiet })
+  check(!(await status()).recording && new RegExp(`CALL stop meeting=${during.id} app=Teams by=call-ended`).test(a.out()), 'a call recording stops by itself once the call has ended (by=call-ended)')
+  // a meeting in a room (no call app on the mic) never stops by itself, however quiet: at most it is asked about
+  const room = await call<{ id: string }>(a.sock, 'start', { title: 'Room' })
+  for (let i = 0; i < 3; i++) { await call(a.sock, 'fake.signals', { micApps: [], silentMs: quiet }); await sleep(700) }
+  check((await status()).recording?.id === room.id, 'a room recording does not stop by itself')
+  await call(a.sock, 'stop', { id: room.id })
   await call(a.sock, 'fake.signals', { micApps: [] })
   await call(a.sock, 'config.set', { key: 'detect', value: 'auto' })
   view = await call<Status['detect']>(a.sock, 'fake.signals', { micApps: [{ bundleId: 'us.zoom.xos', name: 'zoom.us' }] })
@@ -134,7 +144,7 @@ async function main() {
   const b = await startDaemon(other)
   const imported = await call<{ added: number }>(b.sock, 'backup.import', { path: backup })
   const copied = await call<Shown>(b.sock, 'show', { id: started.id })
-  check(imported.added === all.length && all.length === 3 && copied.notes.enhanced === shown.notes.enhanced && copied.segments.length === shown.segments.length, `backup import brings the meetings into another profile (${imported.added})`)
+  check(imported.added === all.length && all.length === 4 && copied.notes.enhanced === shown.notes.enhanced && copied.segments.length === shown.segments.length, `backup import brings the meetings into another profile (${imported.added})`)
   await call(b.sock, 'shutdown')
   check(await b.exit === 0, 'shutdown: kefird exits 0')
 

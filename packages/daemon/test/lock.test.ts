@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
 import { lockFile, lockProfile } from '../src/lock'
 
@@ -54,6 +55,26 @@ describe('the profile lock', () => {
     setTimeout(() => writeFileSync(lockFile(p), '424242'), 20)
     expect(await lockProfile(p, { answers: async () => false, settleMs: 100 })).toEqual({ heldBy: 424242 })
   })
+  it('lets exactly one of several daemons started at once on a stale lock through (each its own process)', async () => {
+    const p = profile()
+    writeFileSync(lockFile(p), '999999999')
+    const src = pathToFileURL(join(__dirname, '../src/lock.ts')).href
+    const script = `const { lockProfile } = await import(${JSON.stringify(src)})
+      const r = await lockProfile(${JSON.stringify(p)}, { answers: async () => false })
+      console.log('release' in r ? 'mine' : 'held ' + r.heldBy)
+      setTimeout(() => {}, 3000)`
+    const procs = Array.from({ length: 6 }, () => spawn(process.execPath, ['--input-type=module', '-e', script], { stdio: ['ignore', 'pipe', 'inherit'] }))
+    try {
+      const said = await Promise.all(procs.map((c) => new Promise<string>((ok) => {
+        let out = ''
+        c.stdout.on('data', (b) => { out += b; if (out.includes('\n')) ok(out.trim()) })
+      })))
+      const winners = procs.filter((_, i) => said[i] === 'mine')
+      expect(winners).toHaveLength(1)
+      expect(readFileSync(lockFile(p), 'utf8')).toBe(String(winners[0].pid))
+      expect(said.filter((s) => s.startsWith('held '))).toHaveLength(5)
+    } finally { for (const c of procs) c.kill() }
+  }, 20_000)
   it('is removed on release, but only when it is still ours', async () => {
     const p = profile()
     const lock = await lockProfile(p, { answers: async () => false })

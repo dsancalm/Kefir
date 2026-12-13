@@ -14,7 +14,7 @@ import { inResources } from '../../../app/src/main/resources'
 import { openStore } from '../../../app/src/main/store'
 import { loadSettings, spokenSetting, updateSettings } from '../../../app/src/main/settings'
 import { activeMeeting, initMeetings, onMeetingStart, onMeetingStop, onMeetingStopSaved, startMeeting, stopMeeting, stopSavePending } from '../../../app/src/main/meeting'
-import { audioHelperPath, hookCapture, recordingFinished, recordingSettled, rejoinInterrupted, joinParts, settleRecording, activeCapture } from '../../../app/src/main/capture'
+import { audioHelperPath, hookCapture, recordingFinished, recordingSettled, rejoinInterrupted, joinParts, settleRecording } from '../../../app/src/main/capture'
 import { hookTranscription, meetingLanguage, settleTranscription, speechLocaleFor, stopTranscriptionServer, transcribeRecorded, transcriptFinished, transcriptOpen, transcribing, transcriptionBacklogMs, releaseIdleSpeech } from '../../../app/src/main/asr'
 import { createSavedTranscriptions } from '../../../app/src/main/savedTranscription'
 import { uploadedAudio } from '../../../app/src/main/audioUpload'
@@ -195,8 +195,8 @@ export function createCore(o: { profile: string; workerDir: string }) {
   onMeetingStart((m) => { store.clearTranscriptionState(m.id); savedTranscriptions.pause() })
   // recordings a crash cut into parts are joined again before any of them is transcribed; then unfinished work carries on
   const rejoined = rejoinInterrupted(join(profile, 'meetings'), async (dir) => {
-    const id = dir.split(/[\\/]/).pop()!
-    if (!store.meeting(id) || activeMeeting()) return
+    const id = dir.split(/[\\/]/).pop()!, m = store.meeting(id)
+    if (!m || m.trashedAt != null || activeMeeting()) return
     await joinParts(dir)
   }).catch((e) => console.warn('audio startup repair retained its files', e))
   const resumeTranscripts = () => void rejoined.then(() => { if (!finishing) savedTranscriptions.resume() })
@@ -214,6 +214,8 @@ export function createCore(o: { profile: string; workerDir: string }) {
 
   return {
     store, setup, voicesModel, settingsFile,
+    /** the models' state; 'idle' until the first recording needs them (nothing is checked or downloaded before) */
+    models: () => setupStarted ? setup.state : { phase: 'idle' as const },
     /** a meeting being recorded, or null */
     active: activeMeeting,
     /** starts recording (the models start downloading the first time) */
@@ -222,14 +224,11 @@ export function createCore(o: { profile: string; workerDir: string }) {
       return startMeeting({ title: p.title?.trim() || 'Meeting', event: null, app: p.app ?? null })
     },
     stop(id: string, by: 'note' | 'call-ended' | 'quit' = 'note') { return stopMeeting(id, by) },
-    /** what is still being worked on after the call: the transcript, the voices or the notes */
-    busy: () => !!activeMeeting() || transcribing() || queue.busy(),
     remove: (id: unknown) => stopSavePending(String(id)) ? Promise.resolve('save-pending' as const) : deleteMeeting(id, {
       store, dirOf: meetingDir, cancel: (id) => queue.cancel(id),
       settle: async (id) => { await Promise.all([recordingFinished(id), transcriptFinished(id), voices.settled(id)]) },
       removed: (id) => console.info(`MEETING deleted meeting=${id}`),
     }),
-    capture: activeCapture,
     /** a clean stop: the recording is ended and saved, the helpers and engines are let go; unfinished work resumes next start */
     async shutdown() {
       finishing = true

@@ -37,6 +37,8 @@ export function startDetection(d: { core: Core; profile: string; mode: () => Det
     } : undefined,
   })
   let offer: DetectView['offer'] = null
+  /** fake mode (tests): how long both tracks have been quiet, in place of the recording's own (a minute is too long to wait) */
+  let fakeSilentMs: number | undefined
   /** what the last look saw: a recording started by hand during a call belongs to that call */
   let last: Reading | undefined
   const watcher = new Watcher({
@@ -60,7 +62,7 @@ export function startDetection(d: { core: Core; profile: string; mode: () => Det
     hide: () => {},
     autoStop: (m) => { console.info(`DETECT call ended meeting=${m.id}`); d.core.stop(m.id, 'call-ended'); d.notify('Kefir', `The ${m.app ?? ''} call ended: recording stopped`) },
     autoStopOn: () => stopsWhenCallEnds(loadSettings(join(d.profile, 'settings.json'))),
-    silentMs: () => { const m = activeMeeting(); return m ? liveSilentMs(m.id) : 0 },
+    silentMs: () => { const m = activeMeeting(); return fakeSilentMs ?? (m ? liveSilentMs(m.id) : 0) },
     graceMs: isFake() && process.env.YOGURT_FAKE_CALL_GONE_MS ? Number(process.env.YOGURT_FAKE_CALL_GONE_MS) : undefined,
   })
   let enabled = d.mode() !== 'off'
@@ -82,7 +84,7 @@ export function startDetection(d: { core: Core; profile: string; mode: () => Det
      */
     started(meetingId: string) { if (enabled && last && callOnMic(last)) watcher.joined(meetingId) },
     /** fake mode (tests): pretend the computer said this, and look at once */
-    async fakeSignals(r: Reading | undefined) { signals.override(r); await round() },
+    async fakeSignals(r: Reading | undefined, silentMs?: number) { signals.override(r); fakeSilentMs = silentMs; await round() },
     stop() { stopped = true; clearTimeout(timer); micWatch?.stop() },
   }
 }

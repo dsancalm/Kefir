@@ -33,7 +33,7 @@ Los workflows de Yogurt (`ci.yml`, `release.yml`, `preview.yml` y los demás) se
 Kefir ejecuta el núcleo de Yogurt (`app/src/main`) en Node puro, sin Electron, con unos pocos cambios pequeños. Si un merge da conflicto en alguno de estos ficheros, coge la versión de Yogurt y vuelve a aplicar el cambio de Kefir:
 
 - `app/src/main/paths.ts`: fuera de Electron, `userDataDir()` es el perfil propio de Kefir (`~/Library/Application Support/Kefir`, `~/.local/share/kefir`).
-- `app/src/main/engine.ts` y `app/src/engine/worker.ts`: el motor de notas corre en un `child_process.fork` fuera de Electron (`forkWorker`).
+- `app/src/main/engine.ts` y `app/src/engine/worker.ts`: el motor de notas corre en un `child_process.fork` fuera de Electron (`forkWorker`), cuya salida va al log de kefird.
 - `app/src/main/voices/process.ts` y `app/src/main/voices/worker.ts`: la separación de hablantes por voz también corre en un proceso de `forkWorker`, y el worker responde por el canal propio de Node cuando no hay `parentPort`.
 - Los módulos que buscaban en `process.resourcesPath` (`capture.ts`, `calendar.ts`, `vocab.ts`, `notificationBridge.ts`, `asr/server.ts`, `asr/speedCheck.ts`, `mcp/index.ts`) usan en su lugar `inResources()` de `app/src/main/resources.ts`.
 

@@ -1,6 +1,7 @@
 // the whole module, so plain Node (Kefir) can load this file too: there utilityProcess is missing and forkWorker forks
 import * as electron from 'electron'
 import { fork } from 'node:child_process'
+import { createInterface } from 'node:readline'
 import { CANCEL_MODEL, outOfGraphicsMemory, type EngineEvent, type EngineMessage, type EngineRequest } from '../shared/engine-protocol'
 export { outOfGraphicsMemory }
 import type { GpuProbe } from './hardware'
@@ -79,7 +80,10 @@ export interface WorkerProc<E = EngineEvent> {
  */
 export function forkWorker<E = EngineEvent>(path: string, o: { serviceName: string; env?: NodeJS.ProcessEnv }): WorkerProc<E> {
   if (electron.utilityProcess) return electron.utilityProcess.fork(path, [], o) as WorkerProc<E>
-  const child = fork(path, [], { serialization: 'advanced', ...(o.env ? { env: o.env } : {}) })
+  const child = fork(path, [], { serialization: 'advanced', stdio: ['ignore', 'pipe', 'pipe', 'ipc'], ...(o.env ? { env: o.env } : {}) })
+  // what the worker and its native libraries print goes to this process's log (which rotates), not to an inherited stdout
+  createInterface({ input: child.stdout! }).on('line', (l) => console.info(`${o.serviceName}: ${l}`))
+  createInterface({ input: child.stderr! }).on('line', (l) => console.warn(`${o.serviceName}: ${l}`))
   // a process that could not start or be signalled: said in the log (its 'exit', if any, still fails what waits on it)
   child.on('error', (e) => console.error(`${o.serviceName}: worker process error`, e))
   return {

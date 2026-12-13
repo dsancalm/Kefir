@@ -68,6 +68,20 @@ describe('forkWorker outside Electron', () => {
     proc.postMessage('quit')
     expect(await exited).toBe(3)
   })
+  // under launchd the daemon's stdout is a file that never rotates: what a worker (or its native library) prints must
+  // go through this process's console, which writes the rotating log
+  it("passes what the worker prints to this process's log", async () => {
+    const noisy = join(dir, 'noisy.mjs')
+    writeFileSync(noisy, "console.log('loaded model'); console.error('a native warning')\n")
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {}), warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const proc = forkWorker(noisy, { serviceName: 'engine' })
+      await new Promise((resolve) => proc.on('exit', resolve))
+      await new Promise((r) => setTimeout(r, 50))
+      expect(info).toHaveBeenCalledWith('engine: loaded model')
+      expect(warn).toHaveBeenCalledWith('engine: a native warning')
+    } finally { info.mockRestore(); warn.mockRestore() }
+  })
 })
 
 describe('the voices process outside Electron', () => {

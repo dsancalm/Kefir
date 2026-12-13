@@ -45,7 +45,7 @@ export async function runDaemon(o: { workerDir: string }): Promise<void> {
   process.on('unhandledRejection', (err) => console.error('unhandled rejection', err))
   process.on('uncaughtException', (err) => console.error('uncaught exception', err))
   const sock = socketFile(profile)
-  const lock = await lockProfile(profile, { answers: () => answers(sock) })
+  const lock = await lockProfile(profile, { answers: () => answers(sock, 10_000) }) // a busy daemon (a backup) can be slow to answer
   if ('heldBy' in lock) {
     // 0, so a service manager does not start it again and again
     console.info(`kefird is already running for ${profile} (pid ${lock.heldBy})`)
@@ -74,8 +74,9 @@ export async function runDaemon(o: { workerDir: string }): Promise<void> {
       return {
         version: VERSION, pid: process.pid, profile, fake: isFake(),
         recording: m ? { id: m.id, title: m.title, startedAt: m.startedAt, app: m.app } : null,
-        // the models: checking, downloading (with fraction, bytes and time left) or ready; the voice model on its own
-        models: core.setup.state, voices: core.voicesModel.state(),
+        // the models: idle (not needed yet), checking, downloading (with fraction, bytes and time left), ready or error;
+        // the voice model on its own
+        models: core.models(), voices: core.voicesModel.state(),
         // meetings stopped and still being worked on: transcript, voices, notes
         processing: core.store.meetings({ limit: 50 }).filter((x) => x.state === 'stopped').map((x) => ({ id: x.id, title: x.title, transcription: x.transcriptionState ?? null, pending: !!x.transcriptionPending })),
         detect: detection.view(), update: updates.view(),
@@ -147,10 +148,10 @@ export async function runDaemon(o: { workerDir: string }): Promise<void> {
     'update.check': () => updates.check(),
     shutdown: () => { setImmediate(() => void stop('shutdown')); return { stopping: true } },
   }
-  // fake mode (tests): pretend a call app is on the mic, or nothing is (micApps: [])
+  // fake mode (tests): pretend a call app is on the mic, or nothing is (micApps: []), and how long the tracks were quiet
   if (isFake()) methods['fake.signals'] = async (p) => {
     const micApps = Array.isArray(p.micApps) ? p.micApps as MicApp[] : []
-    await detection.fakeSignals({ micApps, events: [] })
+    await detection.fakeSignals({ micApps, events: [] }, typeof p.silentMs === 'number' ? p.silentMs : undefined)
     return detection.view()
   }
 
