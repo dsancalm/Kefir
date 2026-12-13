@@ -1,0 +1,4 @@
+# Kefir keeps its own README, README.es.md and LICENSE when merging Yogurt (see docs/kefir/upstream.md).
+README.md merge=ours
+README.es.md merge=ours
+LICENSE merge=ours
