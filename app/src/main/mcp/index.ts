@@ -2,6 +2,7 @@ import { app, ipcMain } from 'electron'
 import { randomBytes } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
+import { inResources } from '../resources'
 import { helperFile } from '../../shared/platform'
 import type { Store } from '../store'
 import { createMcp, type McpApp } from './server'
@@ -12,7 +13,7 @@ import { serveMcp } from './socket'
 export function mcpHelperPath(): string {
   const file = helperFile('mcp', process.platform)
   const candidates = [
-    process.resourcesPath && join(process.resourcesPath, 'bin', file),
+    inResources('bin', file),
     join(__dirname, '../../resources/bin', file),
   ].filter((x): x is string => !!x)
   return candidates.find((c) => existsSync(c)) ?? candidates.at(-1)!

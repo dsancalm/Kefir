@@ -1,4 +1,6 @@
-import { utilityProcess, type UtilityProcess } from 'electron'
+// the whole module, so plain Node (Kefir) can load this file too: there utilityProcess is missing and forkWorker forks
+import * as electron from 'electron'
+import { fork } from 'node:child_process'
 import { CANCEL_MODEL, outOfGraphicsMemory, type EngineEvent, type EngineMessage, type EngineRequest } from '../shared/engine-protocol'
 export { outOfGraphicsMemory }
 import type { GpuProbe } from './hardware'
@@ -64,13 +66,34 @@ export interface Engine {
   dispose(): void
 }
 
+/** What the engine uses of its worker's process */
+export interface WorkerProc {
+  on(event: 'message', cb: (e: EngineEvent) => void): unknown
+  on(event: 'exit', cb: (code: number) => void): unknown
+  postMessage(message: unknown): void
+  kill(): unknown
+}
+/**
+ * A worker in a process of its own: an Electron utility process in the app. Outside Electron (Kefir, plain Node) a
+ * child_process.fork with the same messages; 'advanced' serialization copies them as Electron's structured clone does.
+ */
+export function forkWorker(path: string, o: { serviceName: string; env?: NodeJS.ProcessEnv }): WorkerProc {
+  if (electron.utilityProcess) return electron.utilityProcess.fork(path, [], o)
+  const child = fork(path, [], { serialization: 'advanced', ...(o.env ? { env: o.env } : {}) })
+  return {
+    on(event: string, cb: (...args: any[]) => void) { return child.on(event, cb) },
+    postMessage(message) { child.send(message as object) },
+    kill() { return child.kill() },
+  } as WorkerProc
+}
+
 /** load: checking the graphics or loading a model, where a graphics driver can crash the engine */
 type Pending = { resolve(v: unknown): void; reject(e: Error): void; onToken?: (t: string) => void; load?: boolean; model?: boolean; timer?: NodeJS.Timeout }
 type Req = EngineRequest extends infer R ? (R extends { id: number } ? Omit<R, 'id'> : never) : never
 
-/** The notes model's worker (src/engine/worker.ts) in an Electron utility process, started on first use */
+/** The notes model's worker (src/engine/worker.ts) in a process of its own (forkWorker), started on first use */
 export class UtilityEngine implements Engine {
-  private proc: UtilityProcess | undefined
+  private proc: WorkerProc | undefined
   private nextId = 1
   private pending = new Map<number, Pending>()
   private exitListeners: (() => void)[] = []
@@ -159,7 +182,7 @@ export class UtilityEngine implements Engine {
     for (const p of waiting) { clearTimeout(p.timer); p.reject(error()) }
   }
 
-  private ensure(): UtilityProcess {
+  private ensure(): WorkerProc {
     if (this.proc) return this.proc
     const { preload } = this.opts
     const vulkan = this.backend === 'vulkan'
@@ -169,7 +192,7 @@ export class UtilityEngine implements Engine {
       // off wins: without the card is without it, whichever build
       ...(this.cpuOnly ? { YOGURT_ENGINE_GPU: 'off' } : vulkan ? { YOGURT_ENGINE_GPU: 'vulkan' } : {}),
     } : undefined
-    const proc = utilityProcess.fork(this.workerPath, [], { serviceName: 'Yogurt Notes', ...(env ? { env } : {}) })
+    const proc = forkWorker(this.workerPath, { serviceName: 'Yogurt Notes', ...(env ? { env } : {}) })
     this.loaded = false
     proc.on('message', (e: EngineEvent) => {
       if (e.type === 'log') { console[e.level]('NOTES', e.text); return }

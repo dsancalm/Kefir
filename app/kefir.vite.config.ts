@@ -1,0 +1,31 @@
+import { resolve } from 'node:path'
+import { defineConfig } from 'vite'
+
+/**
+ * Kefir: Yogurt's core (src/main) built for plain Node, without Electron, into out/kefir/ (next to out/main, so the
+ * paths main's modules take from __dirname, such as ../../resources and ../../e2e/fixtures, find the same folders).
+ * ES modules (node-llama-cpp can't be required), with __dirname and require put in front as electron-vite does for
+ * out/main. Packages stay in node_modules; `electron` is an empty stand-in.
+ *   pnpm -C app exec vite build -c kefir.vite.config.ts && YOGURT_FAKE=1 node app/out/kefir/smoke.js
+ */
+const cjsShim = [
+  "import __kefir_module__ from 'node:module'",
+  'const __filename = import.meta.filename',
+  'const __dirname = import.meta.dirname',
+  'const require = __kefir_module__.createRequire(import.meta.url)',
+].join('\n')
+
+export default defineConfig({
+  resolve: { alias: { electron: resolve(import.meta.dirname, 'src/kefir/electron.ts') } },
+  build: {
+    ssr: true,
+    outDir: 'out/kefir',
+    emptyOutDir: true,
+    target: 'node24',
+    minify: false,
+    rollupOptions: {
+      input: { smoke: resolve(import.meta.dirname, 'src/kefir/smoke.ts'), engine: resolve(import.meta.dirname, 'src/engine/worker.ts') },
+      output: { format: 'es', entryFileNames: '[name].js', chunkFileNames: '[name]-[hash].js', banner: cjsShim },
+    },
+  },
+})

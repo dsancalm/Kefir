@@ -1,4 +1,4 @@
-# Kefir's own CI: typecheck, unit tests, the native helpers build and start, on the two platforms Kefir v1 supports
+# Kefir's own CI: typecheck, unit tests, the native helpers build and start, Yogurt's core runs without Electron, on the two platforms Kefir v1 supports
 # (Linux x86_64 and macOS on Apple silicon). Yogurt's own workflows stay in the repo for easy merges but should be
 # disabled in this repository's Actions settings (see docs/kefir/upstream.md).
 name: Kefir CI
@@ -74,3 +74,9 @@ jobs:
           ls -l yogurt-audio yogurt-mac yogurt-mcp whisper-server parakeet-server
           { ./yogurt-audio 2>&1 || true; } | grep -q 'usage: yogurt-audio'
           ./parakeet-server --help >/dev/null
+      - name: Yogurt's core in plain Node (fake meeting)
+        # Kefir phase 2: without Electron, a meeting records, is transcribed after the call, gets its notes and is saved
+        # in SQLite; the notes engine runs in a forked Node process (app/src/kefir/smoke.ts)
+        run: |
+          pnpm -C app exec vite build -c kefir.vite.config.ts
+          YOGURT_FAKE=1 node app/out/kefir/smoke.js

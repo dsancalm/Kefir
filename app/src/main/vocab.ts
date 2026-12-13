@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { resourcesDir } from './resources'
 import type { Meeting } from './store'
 
 /**
@@ -122,7 +123,7 @@ let dictionary: Set<string> | undefined
 function isWord(w: string): boolean {
   if (!dictionary) {
     dictionary = new Set()
-    for (const f of dictionaryFiles(process.platform, process.resourcesPath)) {
+    for (const f of dictionaryFiles(process.platform, resourcesDir())) {
       try { dictionary = new Set(readFileSync(f, 'utf8').toLowerCase().split(/\r?\n/)); break } catch { /* the next one */ }
     }
   }
