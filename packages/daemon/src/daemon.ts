@@ -39,6 +39,8 @@ export async function runDaemon(o: { workerDir: string }): Promise<void> {
   mkdirSync(profile, { recursive: true })
   // the profile holds every meeting and the socket: the person's alone
   chmodSync(profile, 0o700)
+  // under launchd stdout is a file that never rotates: the log is written to logs/kefird.log only (service.ts)
+  if (process.env.KEFIR_LOG_STDOUT === '0') for (const level of ['log', 'info', 'warn', 'error'] as const) console[level] = () => {}
   logToFile(logFile(profile))
   process.on('unhandledRejection', (err) => console.error('unhandled rejection', err))
   process.on('uncaughtException', (err) => console.error('uncaught exception', err))
@@ -85,6 +87,7 @@ export async function runDaemon(o: { workerDir: string }): Promise<void> {
       // the mic chosen is remembered for the next recordings, as Yogurt's picker does
       if (mic) updateSettings(core.settingsFile, { mic: mic === 'auto' ? undefined : mic })
       const m = core.start({ title: optStr(p.title, 'title') })
+      detection.started(m.id)
       return { id: m.id, title: m.title, startedAt: m.startedAt }
     },
     stop: (p) => {

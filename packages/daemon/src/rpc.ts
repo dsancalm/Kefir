@@ -65,17 +65,14 @@ function serveSocket(socket: Socket, methods: Record<string, Handler>) {
 }
 
 /**
- * Listens on path, created 0600 (the umask is narrowed while the socket file is made, so it is never open to others).
- * A socket file left by a daemon that crashed is removed first: the caller holds the profile lock (lock.ts), so no
- * daemon is behind it.
+ * Listens on path and makes it 0600. It lives in the profile, which kefird keeps 0700, so nobody else can reach it
+ * between its creation and the chmod. A socket file left by a daemon that crashed is removed first: the caller holds
+ * the profile lock (lock.ts), so no daemon is behind it.
  */
 export async function listen(path: string, methods: Record<string, Handler>): Promise<Server> {
   rmSync(path, { force: true })
   const server = createServer((socket) => serveSocket(socket, methods))
-  const before = process.umask(0o177)
-  try {
-    await new Promise<void>((resolve, reject) => { server.once('error', reject); server.listen(path, () => { server.off('error', reject); resolve() }) })
-  } finally { process.umask(before) }
+  await new Promise<void>((resolve, reject) => { server.once('error', reject); server.listen(path, () => { server.off('error', reject); resolve() }) })
   chmodSync(path, 0o600)
   return server
 }

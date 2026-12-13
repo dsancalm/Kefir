@@ -7,7 +7,7 @@
 ```sh
 pnpm -C app native                                    # los helpers nativos, una vez
 pnpm -C app exec vite build -c kefir.vite.config.ts   # compila app/out/kefir/kefird.js
-node app/out/kefir/kefird.js                          # en primer plano; Ctrl+C lo para limpiamente
+node app/out/kefir/kefird.js                          # en primer plano; `kill <pid>` lo para limpiamente
 node app/out/kefir/kefird.js install                  # como servicio: launchd (macOS) o systemd --user (Linux)
 node app/out/kefir/kefird.js uninstall
 ```
@@ -17,11 +17,11 @@ node app/out/kefir/kefird.js uninstall
 ## Qué hace
 
 - **Perfil:** `~/Library/Application Support/Kefir` (macOS) o `~/.local/share/kefir` (Linux), con permisos `0700`. Un solo `kefird` por perfil (`kefird.pid`); un segundo sale con 0.
-- **Grabación:** el micro y la llamada con los helpers de Yogurt. Al parar, la grabación se transcribe (nunca en directo), se separan las voces y se escriben las notas.
-- **Modelos:** se eligen para el equipo como hace Yogurt y se descargan la primera vez que una grabación los necesita. `status` muestra el progreso.
-- **Detección de llamadas** (`detect`): `off`, `notify` (por defecto: un aviso cuando empieza una llamada) o `auto` (graba la llamada). Una grabación ligada a una llamada se para cuando la llamada acaba.
+- **Grabación:** el micro y la llamada con los helpers de Yogurt. Al parar, la grabación se transcribe (nunca en directo) y se escriben las notas. Como en Yogurt, las voces se separan (Hablante 1, 2…) en una sala grabada con un solo micro; en una llamada el otro lado queda como un único hablante hasta que lleguen los nombres de la ventana de la llamada (v1.1).
+- **Modelos:** se eligen para el equipo como hace Yogurt y se descargan la primera vez que una grabación los necesita. `status` muestra el progreso. Una descarga fallida se reintenta sola (al cabo de 1 y 5 minutos, y luego cada 10) y en el siguiente `start`. Las descargas usan el `fetch` de Node, sin el soporte de proxy del sistema que tiene Yogurt.
+- **Detección de llamadas** (`detect`): `off`, `notify` (por defecto: un aviso cuando empieza una llamada) o `auto` (graba la llamada). La grabación de una llamada (iniciada por `auto`, o con `start` mientras una app de llamadas usa el micro) se para sola cuando la llamada acaba; una iniciada sin llamada en el micro nunca se para sola.
 - **Logs:** `logs/kefird.log`, como mucho dos ficheros de 4 MB.
-- **Parada:** `SIGTERM`, `SIGINT` o `shutdown` paran la grabación en curso y la guardan; las transcripciones y notas pendientes siguen en el siguiente arranque.
+- **Parada:** `SIGTERM`, `SIGINT` o `shutdown` paran la grabación en curso y la guardan; las transcripciones y notas pendientes siguen en el siguiente arranque. Ctrl+C en una terminal también llega al grabador y se pueden perder los últimos segundos: para un `kefird` en primer plano con `kill`. Las grabaciones se conservan, como hace Yogurt por defecto.
 - **Actualizaciones:** una vez al día pregunta a GitHub Releases por la última versión de Kefir (`KEFIR_NO_UPDATE_CHECK=1` lo desactiva). La instalación es `kefir update`.
 
 ## API

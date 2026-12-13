@@ -20,6 +20,10 @@ describe('the launchd agent (macOS)', () => {
   it('starts it again after a crash but not after a clean stop (an already running daemon leaves with 0)', () => {
     expect(plist).toMatch(/<key>KeepAlive<\/key>\s*<dict><key>SuccessfulExit<\/key><false\/><\/dict>/)
   })
+  it('writes the log only to its own rotating file, and gives a clean stop the time to save the recording', () => {
+    expect(plist).toContain('<key>KEFIR_LOG_STDOUT</key><string>0</string>')
+    expect(plist).toContain('<key>ExitTimeOut</key><integer>60</integer>')
+  })
   it('escapes XML in paths', () => {
     expect(launchdPlist({ ...launch, script: '/a&b/<k>.js' }, '/l')).toContain('<string>/a&amp;b/&lt;k&gt;.js</string>')
   })
@@ -49,6 +53,8 @@ describe('the systemd user unit (Linux)', () => {
     expect(unit).toContain('Environment=KEFIR_RESOURCES=/opt/kefir/resources')
     expect(unit).toContain('Restart=on-failure')
     expect(unit).toContain('KillSignal=SIGTERM')
+    // SIGTERM to kefird only: the recorder gets kefird's own stop, so the end of the recording is saved
+    expect(unit).toContain('KillMode=mixed')
     expect(unit).toContain('WantedBy=default.target')
   })
   it('quotes paths with spaces and doubles % (a systemd specifier)', () => {

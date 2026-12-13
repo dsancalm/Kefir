@@ -11,6 +11,7 @@ import { spawn, type ChildProcess } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { fork } from 'node:child_process'
 import { tmpdir } from 'node:os'
+import { DatabaseSync } from 'node:sqlite'
 import { join } from 'node:path'
 import { call, DaemonError } from '../src/client'
 import { workerEnv } from '../../../app/src/main/voices/process'
@@ -99,6 +100,11 @@ async function main() {
   check((await call<Record<string, string>>(a.sock, 'config.get')).detect === 'notify', 'detection is notify by default')
   let view = await call<Status['detect']>(a.sock, 'fake.signals', { micApps: [{ bundleId: 'com.microsoft.teams2', name: 'Microsoft Teams' }] })
   check(view.offer?.app === 'Teams' && view.offer.started === null && !(await status()).recording, 'notify: a Teams call is offered, nothing records')
+  // `kefir start` during that call: the recording is the call's, so it stops by itself once the call ends
+  const during = await call<{ id: string }>(a.sock, 'start', { title: 'Weekly sync' })
+  await call(a.sock, 'fake.signals', { micApps: [{ bundleId: 'com.microsoft.teams2', name: 'Microsoft Teams' }] })
+  check((await status()).recording?.app === 'Teams', 'notify: a recording started by hand during a Teams call belongs to that call')
+  await call(a.sock, 'stop', { id: during.id })
   await call(a.sock, 'fake.signals', { micApps: [] })
   await call(a.sock, 'config.set', { key: 'detect', value: 'auto' })
   view = await call<Status['detect']>(a.sock, 'fake.signals', { micApps: [{ bundleId: 'us.zoom.xos', name: 'zoom.us' }] })
@@ -112,17 +118,23 @@ async function main() {
   check(await a.exit === 0, 'SIGTERM: kefird exits 0')
   check(!existsSync(a.sock) && !existsSync(join(profile, 'kefird.pid')), 'SIGTERM: the socket and the lock are removed')
   check(/kefird stopping \(SIGTERM\)[\s\S]*CALL stop meeting=\S+ app=Zoom by=quit[\s\S]*kefird stopped/.test(a.out()), 'SIGTERM: the recording was stopped (by=quit) before exiting')
+  // and nothing started on the way out: the stopped meeting waits for the next start, not half transcribed
+  const db = new DatabaseSync(join(profile, 'yogurt.db'), { readOnly: true })
+  const row = db.prepare('SELECT state, transcription_state FROM meetings WHERE id = ?').get(auto!.id) as { state: string; transcription_state: string | null } | undefined
+  db.close()
+  check(row?.state === 'stopped' && row.transcription_state !== 'transcribing', `SIGTERM: the meeting is saved as stopped and no transcript was started on the way out (${row?.state}, ${row?.transcription_state})`)
   a = await startDaemon(profile)
   const resumed = await until(90_000, 'the interrupted meeting', () => call<Shown>(a.sock, 'show', { id: auto!.id }), finished)
   check(resumed.segments.length > 0, `after a restart the stopped meeting is transcribed and summarized (${resumed.segments.length} lines)`)
 
   // backup: Yogurt's zip, into another profile
+  const all = await call<Array<{ id: string }>>(a.sock, 'list')
   await call(a.sock, 'backup.export', { path: backup })
   check(existsSync(backup) && readFileSync(backup).subarray(0, 2).toString() === 'PK', 'backup export writes a zip')
   const b = await startDaemon(other)
   const imported = await call<{ added: number }>(b.sock, 'backup.import', { path: backup })
   const copied = await call<Shown>(b.sock, 'show', { id: started.id })
-  check(imported.added === 2 && copied.notes.enhanced === shown.notes.enhanced && copied.segments.length === shown.segments.length, `backup import brings the meetings into another profile (${imported.added})`)
+  check(imported.added === all.length && all.length === 3 && copied.notes.enhanced === shown.notes.enhanced && copied.segments.length === shown.segments.length, `backup import brings the meetings into another profile (${imported.added})`)
   await call(b.sock, 'shutdown')
   check(await b.exit === 0, 'shutdown: kefird exits 0')
 

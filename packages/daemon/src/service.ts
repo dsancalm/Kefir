@@ -15,9 +15,13 @@ export type Launch = { node: string; script: string; env: Record<string, string>
 
 const xml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
-/** the LaunchAgent: at login, and again after a crash (not after a clean exit); its own output goes to the profile's logs */
+/**
+ * The LaunchAgent: at login, and again after a crash (not after a clean exit). What reaches its output (a crash before
+ * kefird's own log is open) goes to kefird.out.log in the profile's logs.
+ */
 export function launchdPlist(l: Launch, logDir: string): string {
-  const env = Object.entries(l.env)
+  // kefird writes its own log, which rotates (logs/kefird.log); a copy on stdout would grow kefird.out.log for ever
+  const env = Object.entries({ ...l.env, KEFIR_LOG_STDOUT: '0' })
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -28,14 +32,16 @@ export function launchdPlist(l: Launch, logDir: string): string {
     <string>${xml(l.node)}</string>
     <string>${xml(l.script)}</string>
   </array>
-${env.length ? `  <key>EnvironmentVariables</key>
+  <key>EnvironmentVariables</key>
   <dict>
 ${env.map(([k, v]) => `    <key>${xml(k)}</key><string>${xml(v)}</string>`).join('\n')}
   </dict>
-` : ''}  <key>RunAtLoad</key><true/>
+  <key>RunAtLoad</key><true/>
   <key>KeepAlive</key>
   <dict><key>SuccessfulExit</key><false/></dict>
   <key>ProcessType</key><string>Interactive</string>
+  <!-- a clean stop saves the recording first: kefird gives it up to 30 s -->
+  <key>ExitTimeOut</key><integer>60</integer>
   <key>StandardOutPath</key><string>${xml(join(logDir, 'kefird.out.log'))}</string>
   <key>StandardErrorPath</key><string>${xml(join(logDir, 'kefird.out.log'))}</string>
 </dict>
@@ -59,6 +65,9 @@ ${Object.entries(l.env).map(([k, v]) => `Environment=${sd(`${k}=${v}`)}`).join('
 Restart=on-failure
 RestartSec=5
 KillSignal=SIGTERM
+# SIGTERM to kefird alone: it stops the recorder itself, so the end of the recording is saved (the rest get SIGKILL only
+# if they are still there after the timeout)
+KillMode=mixed
 TimeoutStopSec=60
 
 [Install]

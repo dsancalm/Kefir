@@ -80,6 +80,8 @@ export interface WorkerProc<E = EngineEvent> {
 export function forkWorker<E = EngineEvent>(path: string, o: { serviceName: string; env?: NodeJS.ProcessEnv }): WorkerProc<E> {
   if (electron.utilityProcess) return electron.utilityProcess.fork(path, [], o) as WorkerProc<E>
   const child = fork(path, [], { serialization: 'advanced', ...(o.env ? { env: o.env } : {}) })
+  // a process that could not start or be signalled: said in the log (its 'exit', if any, still fails what waits on it)
+  child.on('error', (e) => console.error(`${o.serviceName}: worker process error`, e))
   return {
     on(event: string, cb: (...args: any[]) => void) { return child.on(event, cb) },
     postMessage(message) { child.send(message as object) },

@@ -2,12 +2,12 @@ import { execFile } from 'node:child_process'
 import { join } from 'node:path'
 import { isFake } from '../../../app/src/main/paths'
 import { helperPath, runHelper, setHelper } from '../../../app/src/main/calendar'
-import { useCallApps, watchEveryMs } from '../../../app/src/main/detect'
+import { callOnMic, useCallApps, watchEveryMs } from '../../../app/src/main/detect'
 import { createSignals, type Reading } from '../../../app/src/main/detectSignals'
 import { createMicWatch, spawnHelperWatch } from '../../../app/src/main/micWatch'
 import { Watcher } from '../../../app/src/main/watch'
 import { fakeHelper } from '../../../app/src/main/fake'
-import { activeMeeting, bindMeetingApp } from '../../../app/src/main/meeting'
+import { activeMeeting, bindMeetingApp, onMeetingStop } from '../../../app/src/main/meeting'
 import { liveSilentMs } from '../../../app/src/main/asr'
 import { loadSettings, stopsWhenCallEnds } from '../../../app/src/main/settings'
 import type { Core } from './core'
@@ -21,8 +21,9 @@ export type DetectView = { mode: Detect; offer: { app: string | null; at: number
  *  off     nothing is watched
  *  notify  a call starting brings a notification to run `kefir start` (the default)
  *  auto    a call starting is recorded right away
- * Either way a recording tied to a call app stops by itself once that call ends (Yogurt's "Stop recording when the
- * call ends", on by default), and nothing is started without a call app on the mic.
+ * Either way a recording of a call (started by auto, or by `kefir start` while a call app holds the mic) stops by itself
+ * once that call ends (Yogurt's "Stop recording when the call ends", on by default). One started with no call on the
+ * mic (a meeting in a room) never stops by itself: at most a notification asks. Nothing starts without a call app on the mic.
  */
 export function startDetection(d: { core: Core; profile: string; mode: () => Detect; notify: (title: string, body: string) => void }) {
   useCallApps(isFake() ? 'darwin' : process.platform)
@@ -36,8 +37,10 @@ export function startDetection(d: { core: Core; profile: string; mode: () => Det
     } : undefined,
   })
   let offer: DetectView['offer'] = null
+  /** what the last look saw: a recording started by hand during a call belongs to that call */
+  let last: Reading | undefined
   const watcher = new Watcher({
-    read: (at) => signals.read(at), now: Date.now, active: activeMeeting, bindApp: bindMeetingApp,
+    read: async (at) => (last = await signals.read(at)), now: Date.now, active: activeMeeting, bindApp: bindMeetingApp,
     offer: (p) => {
       const app = p.app ?? 'call'
       if (d.mode() === 'auto') {
@@ -62,16 +65,22 @@ export function startDetection(d: { core: Core; profile: string; mode: () => Det
   })
   let enabled = d.mode() !== 'off'
   watcher.setDetectionEnabled(enabled)
+  onMeetingStop(() => watcher.cleared())
   let timer: NodeJS.Timeout | undefined, stopped = false
   const round = async () => {
     const on = d.mode() !== 'off'
-    if (on !== enabled) { enabled = on; watcher.setDetectionEnabled(on); if (!on) { micWatch?.stop(); micWatch = undefined } }
+    if (on !== enabled) { enabled = on; watcher.setDetectionEnabled(on); if (!on) { micWatch?.stop(); micWatch = undefined; last = undefined } }
     if (on) await watcher.tick()
   }
   const loop = () => { if (!stopped) timer = setTimeout(() => { void round().catch((e) => console.error('detect failed', e)).finally(loop) }, watchEveryMs(!!activeMeeting())) }
   loop()
   return {
     view: (): DetectView => ({ mode: d.mode(), offer }),
+    /**
+     * `kefir start` while a call app holds the mic: the recording is that call's, as Yogurt's Join and record (the
+     * watcher binds the app at its next look, and stops the recording once the call has ended)
+     */
+    started(meetingId: string) { if (enabled && last && callOnMic(last)) watcher.joined(meetingId) },
     /** fake mode (tests): pretend the computer said this, and look at once */
     async fakeSignals(r: Reading | undefined) { signals.override(r); await round() },
     stop() { stopped = true; clearTimeout(timer); micWatch?.stop() },

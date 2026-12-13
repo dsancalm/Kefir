@@ -47,6 +47,13 @@ describe('the profile lock', () => {
       expect('release' in await lockProfile(p, { answers: async () => false })).toBe(true)
     } finally { proc.kill() }
   })
+  it('gives way when another daemon took over the same stale lock right after it (both started at once)', async () => {
+    const p = profile()
+    writeFileSync(lockFile(p), '999999999')
+    // the other daemon removes this one's fresh lock and writes its own a moment later
+    setTimeout(() => writeFileSync(lockFile(p), '424242'), 20)
+    expect(await lockProfile(p, { answers: async () => false, settleMs: 100 })).toEqual({ heldBy: 424242 })
+  })
   it('is removed on release, but only when it is still ours', async () => {
     const p = profile()
     const lock = await lockProfile(p, { answers: async () => false })

@@ -7,7 +7,7 @@
 ```sh
 pnpm -C app native                                    # the native helpers, once
 pnpm -C app exec vite build -c kefir.vite.config.ts   # builds app/out/kefir/kefird.js
-node app/out/kefir/kefird.js                          # in the foreground; Ctrl+C stops it cleanly
+node app/out/kefir/kefird.js                          # in the foreground; `kill <pid>` stops it cleanly
 node app/out/kefir/kefird.js install                  # as a service: launchd (macOS) or systemd --user (Linux)
 node app/out/kefir/kefird.js uninstall
 ```
@@ -17,11 +17,11 @@ node app/out/kefir/kefird.js uninstall
 ## What it does
 
 - **Profile:** `~/Library/Application Support/Kefir` (macOS) or `~/.local/share/kefir` (Linux), mode `0700`. One `kefird` per profile (`kefird.pid`); a second one exits with 0.
-- **Recording:** the mic and the call with Yogurt's helpers. When it stops, the recording is transcribed (never live), voices are told apart and the notes are written.
-- **Models:** picked for the computer as Yogurt does, and downloaded the first time a recording needs them. `status` shows the progress.
-- **Call detection** (`detect`): `off`, `notify` (default: a notification when a call starts) or `auto` (records the call). A recording tied to a call stops when the call ends.
+- **Recording:** the mic and the call with Yogurt's helpers. When it stops, the recording is transcribed (never live) and the notes are written. As in Yogurt, voices are told apart (Speaker 1, 2…) in a room recorded on one mic; on a call the other side stays one speaker until names come from the call window (v1.1).
+- **Models:** picked for the computer as Yogurt does, and downloaded the first time a recording needs them. `status` shows the progress. A failed download is tried again by itself (after 1, 5, then every 10 minutes) and at the next `start`. Downloads use Node's own `fetch`, without Yogurt's system-proxy support.
+- **Call detection** (`detect`): `off`, `notify` (default: a notification when a call starts) or `auto` (records the call). A recording of a call (started by `auto`, or by `start` while a call app holds the mic) stops by itself when the call ends; one started with no call on the mic never does.
 - **Logs:** `logs/kefird.log`, at most two files of 4 MB.
-- **Stopping:** `SIGTERM`, `SIGINT` or `shutdown` stop any recording and save it; unfinished transcripts and notes carry on at the next start.
+- **Stopping:** `SIGTERM`, `SIGINT` or `shutdown` stop any recording and save it; unfinished transcripts and notes carry on at the next start. Ctrl+C in a terminal also reaches the recorder, so the last seconds can be lost: stop a foreground `kefird` with `kill`. Recordings are kept, as Yogurt does by default.
 - **Updates:** once a day it asks GitHub Releases for Kefir's newest version (`KEFIR_NO_UPDATE_CHECK=1` turns it off). Installing is `kefir update`.
 
 ## API

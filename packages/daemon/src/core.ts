@@ -44,6 +44,7 @@ import { setOwnerName } from '../../../app/src/main/vocab'
 import { platformOf } from '../../../app/src/shared/platform'
 import { matchLocale } from '../../../app/src/shared/i18n'
 import type { Track } from '../../../app/src/main/capture'
+import { retrySetup } from './setupRetry'
 import { defaultSpoken, settingsFile as settingsOf, speakersOn, systemLanguages } from './config'
 
 export type Core = ReturnType<typeof createCore>
@@ -97,9 +98,18 @@ export function createCore(o: { profile: string; workerDir: string }) {
     },
   })
   let setupStarted = false
-  /** the first time models are needed (the first recording, or a start with models already here): check, pick, download */
-  const ensureModels = () => { if (!setupStarted) { setupStarted = true; console.info(`MODELS dir=${modelsFolder()}`); void setup.start() } }
-
+  /**
+   * The first time models are needed (the first recording, or a start with models already here): check, pick, download.
+   * A setup that failed (the network went, the disk was full) is tried again now, as Yogurt's Try again button does,
+   * and by itself later (setupRetry.ts).
+   */
+  const ensureModels = () => {
+    if (!setupStarted) { setupStarted = true; console.info(`MODELS dir=${modelsFolder()}`); void setup.start() }
+    else if (setup.state.phase === 'error') void setup.retry()
+  }
+  const retrying = retrySetup(setup, { stopped: () => finishing })
+  /** shutting down: nothing new starts (a transcript, a notes job), as Yogurt's `finishing` */
+  let finishing = false
   const store = openStore(join(profile, 'yogurt.db'))
   store.markInterrupted()
   initMeetings(store, settings)
@@ -110,7 +120,7 @@ export function createCore(o: { profile: string; workerDir: string }) {
   const smallMac = isFake() ? process.env.YOGURT_FAKE_SMALL_MAC === '1' : isSmallMac(os.totalmem())
   const memory = notesMemory(smallMac)
   const model = createNotesModel({ engine, modelPath: () => setup.notesPath(), onLoaded: (path) => setup.notesModelLoaded(path), contextSize: memory.contextSize, ...(memory.releaseSpeech ? { beforeLoad: releaseIdleSpeech } : {}) })
-  const queue = createQueue({ recording: () => !!activeMeeting(), smallMac, idleMs: memory.idleMs, backlogMs: transcriptionBacklogMs, onIdle: async () => { await model.unload().catch((e) => console.error('letting the notes model go failed', e)) }, modelReady: () => !!setup.notesPath() })
+  const queue = createQueue({ recording: () => !!activeMeeting() || finishing, smallMac, idleMs: memory.idleMs, backlogMs: transcriptionBacklogMs, onIdle: async () => { await model.unload().catch((e) => console.error('letting the notes model go failed', e)) }, modelReady: () => !!setup.notesPath() })
   setup.onNotesModel(() => queue.modelArrived())
   onMeetingStart(() => queue.recordingChanged())
   onMeetingStop(() => queue.recordingChanged())
@@ -156,7 +166,7 @@ export function createCore(o: { profile: string; workerDir: string }) {
 
   // after the call: each meeting is read from its saved recording once the speech models are in
   const savedTranscriptions = createSavedTranscriptions({
-    store, ready: () => !!setup.installed()?.asr, recording: () => !!activeMeeting(), live: transcriptOpen,
+    store, ready: () => !!setup.installed()?.asr, recording: () => !!activeMeeting() || finishing, live: transcriptOpen,
     tracks: async (id) => {
       await recordingSettled(id)
       const tracks: Partial<Record<Track, AsyncIterable<Float32Array>>> = {}
@@ -183,17 +193,21 @@ export function createCore(o: { profile: string; workerDir: string }) {
   })
   setup.onWhisper(() => void rereads?.run())
   onMeetingStart((m) => { store.clearTranscriptionState(m.id); savedTranscriptions.pause() })
-  onMeetingStopSaved(() => { savedTranscriptions.resume(); void savedTranscriptions.pump() })
-  // recordings a crash cut into parts are joined again; once the models are ready, unfinished work carries on
+  // recordings a crash cut into parts are joined again before any of them is transcribed; then unfinished work carries on
   const rejoined = rejoinInterrupted(join(profile, 'meetings'), async (dir) => {
     const id = dir.split(/[\\/]/).pop()!
     if (!store.meeting(id) || activeMeeting()) return
     await joinParts(dir)
+  }).catch((e) => console.warn('audio startup repair retained its files', e))
+  const resumeTranscripts = () => void rejoined.then(() => { if (!finishing) savedTranscriptions.resume() })
+  onMeetingStopSaved((m) => {
+    resumeTranscripts()
+    void recordingFinished(m.id).then(() => transcriptFinished(m.id)).then(() => rereads?.run()).catch((e) => console.error('reading a meeting again failed', e))
   })
   let caughtUp = false
   setup.onState((s) => {
-    savedTranscriptions.resume()
-    if (s.phase === 'ready' && !caughtUp) { caughtUp = true; void rejoined.catch(() => {}).then(() => { notes.recover(); void rereads?.run() }) }
+    resumeTranscripts()
+    if (s.phase === 'ready' && !caughtUp) { caughtUp = true; void rejoined.then(() => { notes.recover(); void rereads?.run() }) }
   })
   // a profile with models already here: they are checked now, so a meeting left unfinished by a stop carries on
   if (existsSync(modelsFolder())) ensureModels()
@@ -218,6 +232,8 @@ export function createCore(o: { profile: string; workerDir: string }) {
     capture: activeCapture,
     /** a clean stop: the recording is ended and saved, the helpers and engines are let go; unfinished work resumes next start */
     async shutdown() {
+      finishing = true
+      retrying.stop()
       savedTranscriptions.shutdown()
       const m = activeMeeting()
       if (m) stopMeeting(m.id, 'quit')
