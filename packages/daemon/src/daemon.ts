@@ -1,27 +1,43 @@
-import { chmodSync, mkdirSync, rmSync } from 'node:fs'
+import { accessSync, chmodSync, constants, mkdirSync, rmSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
 import type { Server } from 'node:net'
 import pkg from '../package.json'
 import { isFake, userDataDir } from '../../../app/src/main/paths'
 import { logToFile } from '../../../app/src/main/log'
-import { createHelperRunner, runHelper } from '../../../app/src/main/calendar'
+import { createHelperRunner, helperPath, runHelper } from '../../../app/src/main/calendar'
 import { audioHelperPath } from '../../../app/src/main/capture'
 import { micsView, parseMicDevices } from '../../../app/src/main/micDevice'
-import { micListHelper } from '../../../app/src/shared/platform'
+import { helperFile, micListHelper } from '../../../app/src/shared/platform'
+import { parakeetServerPath, whisperServerPath } from '../../../app/src/main/asr/server'
+import { parseStatus, type Access } from '../../../app/src/main/permissions'
 import { exportBackup, importBackup } from '../../../app/src/main/backup'
-import { loadSettings, updateSettings } from '../../../app/src/main/settings'
+import { loadSettings } from '../../../app/src/main/settings'
 import { isId } from '../../../app/src/main/ipcArgs'
 import type { MicApp } from '../../../app/src/main/detect'
 import { createCore } from './core'
-import { CONFIG_KEYS, detectMode, getConfig, isConfigKey, loadState, setConfig, stateFile } from './config'
+import { CONFIG_KEYS, detectMode, getConfig, isConfigKey, loadState, logFile, setConfig, socketFile, stateFile } from './config'
 import { notifier, startDetection } from './detection'
 import { lockProfile } from './lock'
 import { answers, listen, RpcError, type Handler } from './rpc'
 import { createUpdateCheck } from './updates'
 
 export const VERSION: string = pkg.version
-export const socketFile = (profile: string) => join(profile, 'kefir.sock')
-export const logFile = (profile: string) => join(profile, 'logs', 'kefird.log')
+
+/** what Kefir runs; whisper-server only for the languages Parakeet does not cover (and for the speed check off a Mac) */
+const helpers = () => [
+  { name: helperFile('audio', process.platform), path: audioHelperPath(), required: true },
+  { name: helperFile('system', process.platform), path: helperPath(), required: true },
+  { name: helperFile('parakeet', process.platform), path: parakeetServerPath(), required: true },
+  { name: helperFile('whisper', process.platform), path: whisperServerPath(), required: false },
+]
+const executable = (path: string) => { try { accessSync(path, constants.X_OK); return true } catch { return false } }
+/** the mic and call audio as macOS has them for this process (yogurt-mac permissions; unknown when it can't say) */
+async function macPermissions(): Promise<{ mic: Access; systemAudio: Access }> {
+  let raw: unknown = null
+  try { raw = await runHelper(['permissions']) } catch (e) { console.warn("couldn't read the permissions", e) }
+  const { mic, systemAudio } = parseStatus(raw)
+  return { mic, systemAudio }
+}
 
 const str = (v: unknown, name: string): string => { if (typeof v !== 'string' || !v.trim()) throw new RpcError(`${name} is required`, -32602); return v }
 const optStr = (v: unknown, name: string): string | undefined => (v === undefined || v === null ? undefined : str(v, name))
@@ -42,6 +58,8 @@ export async function runDaemon(o: { workerDir: string }): Promise<void> {
   // under launchd stdout is a file that never rotates: the log is written to logs/kefird.log only (service.ts)
   if (process.env.KEFIR_LOG_STDOUT === '0') for (const level of ['log', 'info', 'warn', 'error'] as const) console[level] = () => {}
   logToFile(logFile(profile))
+  // Yogurt's modules also log with console.log, which log.ts leaves out of the file (under launchd it went nowhere)
+  console.log = console.info
   process.on('unhandledRejection', (err) => console.error('unhandled rejection', err))
   process.on('uncaughtException', (err) => console.error('uncaught exception', err))
   const sock = socketFile(profile)
@@ -85,8 +103,8 @@ export async function runDaemon(o: { workerDir: string }): Promise<void> {
     start: (p) => {
       if (core.active()) throw new RpcError('Already recording', 1, { id: core.active()!.id })
       const mic = optStr(p.mic, 'mic')
-      // the mic chosen is remembered for the next recordings, as Yogurt's picker does
-      if (mic) updateSettings(core.settingsFile, { mic: mic === 'auto' ? undefined : mic })
+      // the mic chosen is remembered for the next recordings, as Yogurt's picker does (checked as `config set mic` is)
+      if (mic) { const r = setConfig(profile, 'mic', mic); if (!r.ok) throw new RpcError(r.error, -32602) }
       const m = core.start({ title: optStr(p.title, 'title') })
       detection.started(m.id)
       return { id: m.id, title: m.title, startedAt: m.startedAt }
@@ -146,6 +164,11 @@ export async function runDaemon(o: { workerDir: string }): Promise<void> {
       return { added: r.added, skipped: r.skipped }
     },
     'update.check': () => updates.check(),
+    // `kefir doctor`: the helpers this build runs, and (on a Mac) the permissions as the daemon, which records, has them
+    doctor: async () => ({
+      helpers: helpers().map((h) => ({ ...h, ok: executable(h.path) })),
+      permissions: process.platform === 'darwin' || isFake() ? await macPermissions() : null,
+    }),
     shutdown: () => { setImmediate(() => void stop('shutdown')); return { stopping: true } },
   }
   // fake mode (tests): pretend a call app is on the mic, or nothing is (micApps: []), and how long the tracks were quiet
@@ -162,7 +185,7 @@ export async function runDaemon(o: { workerDir: string }): Promise<void> {
     detection.stop(); updates.stop()
     // the socket keeps answering ping while the recording is saved, so a kefird started meanwhile sees this one is
     // still here and leaves, instead of taking the lock over; anything else is refused
-    for (const name of Object.keys(methods)) if (name !== 'ping') methods[name] = () => { throw new RpcError('kefird is stopping', 1) }
+    for (const name of Object.keys(methods)) if (name !== 'ping') methods[name] = () => { throw new RpcError('kefird is stopping', 1, { stopping: true }) }
     const done = core.shutdown().catch((e) => console.error('stopping the core failed', e))
     // never hang a logout: what is not saved in 30 s is left for the next start
     await Promise.race([done, new Promise((r) => setTimeout(r, 30_000).unref())])

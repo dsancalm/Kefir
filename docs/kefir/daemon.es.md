@@ -2,7 +2,7 @@
 
 # kefird, el daemon de Kefir
 
-`kefird` (`packages/daemon`) ejecuta el núcleo de reuniones de Yogurt sin Electron y lo sirve por un socket local. La CLI `kefir` solo habla con él.
+`kefird` (`packages/daemon`) ejecuta el núcleo de reuniones de Yogurt sin Electron y lo sirve por un socket local. La [CLI `kefir`](cli.es.md) solo habla con él.
 
 ```sh
 pnpm -C app native                                    # los helpers nativos, una vez
@@ -26,7 +26,7 @@ node app/out/kefir/kefird.js uninstall
 
 ## API
 
-JSON-RPC 2.0 en `kefir.sock` dentro del perfil (permisos `0600`), un mensaje JSON por línea en cada sentido. Errores: código `1` cuando se rechaza la petición (por ejemplo "Already recording") y los códigos negativos de JSON-RPC en el resto. Mientras kefird se para (guardando una grabación) solo responde a `ping`; todo lo demás recibe el código `1` "kefird is stopping", y un kefird arrancado entretanto se va: espera a que el proceso termine antes de arrancarlo otra vez.
+JSON-RPC 2.0 en `kefir.sock` dentro del perfil (permisos `0600`), un mensaje JSON por línea en cada sentido. Errores: código `1` cuando se rechaza la petición (por ejemplo "Already recording") y los códigos negativos de JSON-RPC en el resto. Mientras kefird se para (guardando una grabación) solo responde a `ping`; todo lo demás recibe el código `1` "kefird is stopping" con los datos `{"stopping": true}`, y un kefird arrancado entretanto se va: espera a que el proceso termine antes de arrancarlo otra vez (`kefir daemon stop` lo hace).
 
 | Método | Parámetros | Resultado |
 | --- | --- | --- |
@@ -44,4 +44,5 @@ JSON-RPC 2.0 en `kefir.sock` dentro del perfil (permisos `0600`), un mensaje JSO
 | `backup.export` | `path` (absoluta) | un zip con el formato de backup de Yogurt |
 | `backup.import` | `path` (absoluta) | reuniones añadidas y omitidas |
 | `update.check` | | la última versión y si es más nueva |
+| `doctor` | | los helpers que usa esta compilación y, en un Mac, los permisos de micrófono y de audio de la llamada tal como los tiene kefird |
 | `shutdown` | | para limpiamente |

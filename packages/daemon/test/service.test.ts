@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { install, LABEL, launchdPlist, plistPath, systemdUnit, uninstall, unitPath } from '../src/service'
+import { install, LABEL, launchdPlist, plistPath, startService, systemdUnit, uninstall, unitPath } from '../src/service'
 
 const dirs: string[] = []
 const home = () => { const d = mkdtempSync(join(tmpdir(), 'kefir-svc-')); dirs.push(d); return d }
@@ -78,5 +78,24 @@ describe('the systemd user unit (Linux)', () => {
   })
   it('says plainly that other systems have no service', () => {
     expect(() => install(launch, { logDir: '/l', platform: 'win32', run: () => {} })).toThrow(/macOS and Linux only/)
+  })
+})
+
+describe('kefir daemon start with the service installed', () => {
+  it('lets the service manager start it, so it keeps watching it; nothing to do when not installed', () => {
+    const h = home(), ran: string[] = []
+    const run = (cmd: string, args: string[]) => { ran.push([cmd, ...args].join(' ')) }
+    expect(startService({ platform: 'linux', run, home: h, env: {} })).toBe(false)
+    install(launch, { logDir: '/l', platform: 'linux', run, home: h, env: {} })
+    ran.length = 0
+    expect(startService({ platform: 'linux', run, home: h, env: {} })).toBe(true)
+    expect(ran).toEqual(['systemctl --user start kefir.service'])
+  })
+  it('on a Mac kickstarts the agent, and loads it when it is not loaded', () => {
+    const h = home(), ran: string[] = []
+    install(launch, { logDir: join(h, 'logs'), platform: 'darwin', run: () => {}, uid: 501, home: h })
+    const run = (cmd: string, args: string[]) => { ran.push([cmd, ...args].join(' ')); if (args[0] === 'kickstart') throw new Error('not loaded') }
+    expect(startService({ platform: 'darwin', run, uid: 501, home: h })).toBe(true)
+    expect(ran).toEqual([`launchctl kickstart gui/501/${LABEL}`, `launchctl bootstrap gui/501 ${plistPath(h)}`])
   })
 })

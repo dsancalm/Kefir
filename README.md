@@ -21,6 +21,8 @@ Kefir is a light, terminal-only version of [Yogurt](https://github.com/FrigadeHQ
 - A background daemon (`kefird`) that you start by hand or install as a login service (launchd or systemd), and remove the same way.
 - English or Spanish messages, following your system language.
 
+The commands are described in [docs/kefir/cli.md](docs/kefir/cli.md).
+
 ## Platforms
 
 - macOS 14.4 or later on Apple silicon.

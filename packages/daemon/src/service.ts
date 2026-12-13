@@ -12,6 +12,9 @@ export const UNIT = 'kefir.service'
 
 /** what to run: this Node with kefird's script, and the environment it needs (KEFIR_RESOURCES and the like) */
 export type Launch = { node: string; script: string; env: Record<string, string> }
+/** what the service passes on from this environment, so it runs with the same profile and helpers as by hand */
+export const SERVICE_ENV = ['KEFIR_RESOURCES', 'YOGURT_MODELS_DIR', 'YOGURT_USER_DATA', 'XDG_DATA_HOME']
+export const serviceEnv = (env: NodeJS.ProcessEnv = process.env): Record<string, string> => Object.fromEntries(SERVICE_ENV.flatMap((k) => (env[k] ? [[k, env[k]!]] : [])))
 
 const xml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
@@ -130,4 +133,27 @@ export function uninstall(o: { platform?: string; run?: Run; uid?: number; home?
     return file
   }
   throw new Error(`Kefir runs as a service on macOS and Linux only (this is ${platform})`)
+}
+
+/** the service file, when kefird is installed as a service here */
+export function installedService(o: { platform?: string; home?: string; env?: NodeJS.ProcessEnv } = {}): string | null {
+  const platform = o.platform ?? process.platform
+  const file = platform === 'darwin' ? plistPath(o.home) : platform === 'linux' ? unitPath(o.env, o.home) : null
+  return file && existsSync(file) ? file : null
+}
+
+/**
+ * `kefir daemon start` when kefird is installed as a service: the service manager starts it, so it stays the one that
+ * watches it (a clean `kefir daemon stop` leaves it stopped: neither launchd nor systemd restarts a clean exit).
+ * False when it is not installed.
+ */
+export function startService(o: { platform?: string; run?: Run; uid?: number; home?: string; env?: NodeJS.ProcessEnv } = {}): boolean {
+  const platform = o.platform ?? process.platform, run = o.run ?? realRun
+  const file = installedService(o)
+  if (!file) return false
+  if (platform === 'linux') { run('systemctl', ['--user', 'start', UNIT]); return true }
+  const domain = `gui/${o.uid ?? userInfo().uid}`
+  // loaded at login (RunAtLoad); kickstart fails when it is not loaded, and bootstrap loads and starts it then
+  try { run('launchctl', ['kickstart', `${domain}/${LABEL}`]) } catch { run('launchctl', ['bootstrap', domain, file]) }
+  return true
 }
