@@ -6,5 +6,5 @@
     "test": "pnpm -r test",
     "dev": "pnpm --filter @yogurt/app dev"
   },
-  "license": "MIT"
+  "license": "SEE LICENSE IN LICENSE"
 }

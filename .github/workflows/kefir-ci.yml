@@ -1,0 +1,76 @@
+# Kefir's own CI: typecheck, unit tests, the native helpers build and start, on the two platforms Kefir v1 supports
+# (Linux x86_64 and macOS on Apple silicon). Yogurt's own workflows stay in the repo for easy merges but should be
+# disabled in this repository's Actions settings (see docs/kefir/upstream.md).
+name: Kefir CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', '**/*.md', 'LICENSE', 'ios/**', 'share/**']
+  pull_request:
+    paths-ignore: ['docs/**', '**/*.md', 'LICENSE', 'ios/**', 'share/**']
+  workflow_dispatch:
+
+concurrency:
+  group: kefir-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-26]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Xcode (macOS)
+        # the Swift helpers use macOS 26's speech APIs
+        if: runner.os == 'macOS'
+        run: sudo xcode-select -s /Applications/Xcode_26.4.1.app && xcodebuild -version
+      - name: System packages (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends libpulse-dev pkg-config pulseaudio >/dev/null
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Rust build cache (Linux)
+        if: runner.os == 'Linux'
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            app/native/*/target
+          key: kefir-helpers-${{ matrix.os }}-${{ hashFiles('app/native/*/Cargo.lock', 'app/native/*/rust-toolchain.toml') }}
+      - run: pnpm install --frozen-lockfile
+      - name: Typecheck
+        run: pnpm -r typecheck
+      - name: Unit tests
+        run: pnpm -r test
+      - name: Build the native helpers
+        # Linux leaves whisper-server out (the fake-mode tests don't use it); macOS builds every helper
+        env:
+          YOGURT_NO_WHISPER: ${{ runner.os == 'Linux' && '1' || '' }}
+        run: pnpm -C app native
+      - name: The helpers start (Linux)
+        # helpers-smoke.mjs checks the Linux and Windows helper layout (yogurt-system, the word list...), not the Mac one
+        if: runner.os == 'Linux'
+        run: |
+          pulseaudio --start --exit-idle-time=-1
+          node app/scripts/helpers-smoke.mjs --resources app/resources --no-whisper
+      - name: The helpers start (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          cd app/resources/bin
+          ls -l yogurt-audio yogurt-mac yogurt-mcp whisper-server parakeet-server
+          { ./yogurt-audio 2>&1 || true; } | grep -q 'usage: yogurt-audio'
+          ./parakeet-server --help >/dev/null
