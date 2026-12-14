@@ -9,14 +9,14 @@
 import { join } from 'node:path'
 import { userDataDir } from '../../../app/src/main/paths'
 import { runDaemon, VERSION } from './daemon'
-import { install, serviceEnv, uninstall } from './service'
+import { install, macLauncher, serviceEnv, uninstall } from './service'
 
 const command = process.argv[2] ?? 'run'
 try {
   if (command === 'run') await runDaemon({ workerDir: __dirname })
   else if (command === '--version' || command === 'version') console.log(VERSION)
   else if (command === 'install') {
-    const file = install({ node: process.execPath, script: process.argv[1], env: serviceEnv() }, { logDir: join(userDataDir(), 'logs') })
+    const file = install({ node: process.execPath, script: process.argv[1], env: serviceEnv(), launcher: macLauncher(process.argv[1]) }, { logDir: join(userDataDir(), 'logs') })
     console.log(`kefird is installed as a service (${file}) and running`)
   } else if (command === 'uninstall') {
     const file = uninstall()

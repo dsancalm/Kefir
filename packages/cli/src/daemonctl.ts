@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import { call, DaemonError, DaemonTimeoutError, NoDaemonError } from '../../daemon/src/client'
 import { lockFile } from '../../daemon/src/lock'
 import { answers } from '../../daemon/src/rpc'
-import { startService } from '../../daemon/src/service'
+import { macLauncher, startService } from '../../daemon/src/service'
 import { logFile, socketFile } from '../../daemon/src/config'
 import type { Status } from './format'
 import { t } from './i18n'
@@ -67,7 +67,9 @@ export async function startDaemon(o: { profile: string; script: string; env?: No
     mkdirSync(logs, { recursive: true })
     const out = openSync(outLog(o.profile), 'a')
     // started in the profile, so it never holds on to the folder the CLI was run from (a drive to unmount)
-    const child = spawn(process.execPath, [o.script], { detached: true, cwd: o.profile, stdio: ['ignore', out, out], env: { ...(o.env ?? process.env), KEFIR_LOG_STDOUT: '0' } })
+    // on a Mac through Kefir.app when the package has it, so the permissions are Kefir's, not the terminal's (service.ts)
+    const launcher = macLauncher(o.script)
+    const child = spawn(launcher ?? process.execPath, launcher ? [process.execPath, o.script] : [o.script], { detached: true, cwd: o.profile, stdio: ['ignore', out, out], env: { ...(o.env ?? process.env), KEFIR_LOG_STDOUT: '0' } })
     closeSync(out)
     child.on('exit', (code) => { exited = code })
     child.unref()

@@ -32,7 +32,7 @@ Yogurt's workflows (`ci.yml`, `release.yml`, `preview.yml` and the rest) stay in
 
 Kefir runs Yogurt's core (`app/src/main`) in plain Node, without Electron, with a few small edits. If a merge conflicts in one of these files, take Yogurt's version and apply the Kefir edit again:
 
-- `app/src/main/paths.ts`: outside Electron, `userDataDir()` is Kefir's own profile (`~/Library/Application Support/Kefir`, `~/.local/share/kefir`).
+- `app/src/main/paths.ts`: outside Electron, `userDataDir()` is Kefir's own profile (`~/.kefir`).
 - `app/src/main/engine.ts` and `app/src/engine/worker.ts`: the notes engine runs in a `child_process.fork` outside Electron (`forkWorker`), whose output goes to kefird's log.
 - `app/src/main/voices/process.ts` and `app/src/main/voices/worker.ts`: telling voices apart runs in a process from `forkWorker` too, and the worker answers over Node's own channel when there is no `parentPort`.
 - The modules that looked in `process.resourcesPath` (`capture.ts`, `calendar.ts`, `vocab.ts`, `notificationBridge.ts`, `asr/server.ts`, `asr/speedCheck.ts`, `mcp/index.ts`) use `inResources()` from `app/src/main/resources.ts` instead.

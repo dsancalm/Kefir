@@ -16,7 +16,7 @@ node app/out/kefir/kefird.js uninstall
 
 ## Qué hace
 
-- **Perfil:** `~/Library/Application Support/Kefir` (macOS) o `~/.local/share/kefir` (Linux), con permisos `0700`. Un solo `kefird` por perfil (`kefird.pid`); un segundo sale con 0.
+- **Perfil:** `~/.kefir` (macOS y Linux; la carpeta donde install.sh instala Kefir), con permisos `0700`. Un solo `kefird` por perfil (`kefird.pid`); un segundo sale con 0.
 - **Grabación:** el micro y la llamada con los helpers de Yogurt. Al parar, la grabación se transcribe (nunca en directo) y se escriben las notas. Como en Yogurt, las voces se separan (Hablante 1, 2…) en una sala grabada con un solo micro; en una llamada el otro lado queda como un único hablante hasta que lleguen los nombres de la ventana de la llamada (v1.1).
 - **Modelos:** se eligen para el equipo como hace Yogurt y se descargan la primera vez que una grabación los necesita. `status` muestra el progreso. Una descarga fallida se reintenta sola (al cabo de 1 y 5 minutos, y luego cada 10) y en el siguiente `start`. Las descargas usan el `fetch` de Node, sin el soporte de proxy del sistema que tiene Yogurt.
 - **Detección de llamadas** (`detect`): `off`, `notify` (por defecto: un aviso cuando empieza una llamada) o `auto` (graba la llamada). La grabación de una llamada (iniciada por `auto`, o con `start` mientras una app de llamadas usa el micro) se para sola cuando la llamada acaba; una iniciada sin llamada en el micro nunca se para sola.

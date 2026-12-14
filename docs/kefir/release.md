@@ -34,11 +34,12 @@ kefir-<version>-<target>/
                          packages bundled into them
   app/node_modules/      app/package.json's dependencies, with this system's prebuilt binaries only
   app/resources/         the helpers, the VAD model, the speed check's clip, the licences (Linux: the word list)
+  Kefir.app/             (macOS) the program kefird runs under, so the permissions are Kefir's
   kefir-release.json     version, target and commit
   LICENSE, THIRD_PARTY_NOTICES.md, README.md, README.es.md
 ```
 
-- On macOS `kefir-audio` (the recorder) and `kefir-mac` are built with Kefir's `Info.plist` (`packages/release/macos`), so that the permission prompts can speak of Kefir, and signed ad hoc as `io.github.dsancalm.kefir.audio-helper` and `io.github.dsancalm.kefir.mac-helper`. Whether macOS asks for the helper or for the app that runs kefird (the terminal, or node as a service) is checked in phase 6. There is no Apple Developer ID: macOS may ask for the permissions again after an update, since each build is a new signature.
+- On macOS `kefir-audio` (the recorder) and `kefir-mac` are built with Kefir's `Info.plist` (`packages/release/macos`), so that the permission prompts can speak of Kefir, and signed ad hoc as `io.github.dsancalm.kefir.audio-helper` and `io.github.dsancalm.kefir.mac-helper`. macOS asks for a permission for the *responsible* process of what records, not for the helper: run straight by launchd that was the Node.js from nodejs.org, whose hardened runtime lacks the audio-input entitlement, so the microphone was refused without asking (found in phase 6). So kefird runs under `Kefir.app` (`packages/release/macos/launcher.c`, with `app.plist` as its Info.plist): a small program, signed ad hoc as `io.github.dsancalm.kefir` without the hardened runtime, that starts itself again as responsible for itself and runs node with kefird as its child, both as a service and with `kefir daemon start`. The permissions are asked for and kept for Kefir, and Login Items shows Kefir. `e2e.mjs` checks with `launchctl procinfo` that kefird's responsible process is `Kefir.app`. There is no Apple Developer ID: macOS may ask for the permissions again after an update that changes `Kefir.app`, since the signature is its build's.
 - On Linux the notes model's CUDA builds of node-llama-cpp are left out (about 520 MB); an NVIDIA card is used through Vulkan.
 - `node packages/release/package.mjs` makes the package for the computer it runs on, after `pnpm install`, `pnpm -C app native` and the Kefir build; `node packages/release/e2e.mjs` checks it. Kefir CI runs both on every pull request (on Linux with `--partial`, without whisper-server and parakeet-server, which it does not build).
 

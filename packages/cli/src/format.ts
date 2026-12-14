@@ -34,7 +34,7 @@ export function duration(ms: number): string {
 export const shortId = (id: string) => id.slice(0, 8)
 const quoted = (s: string) => `“${s}”`
 
-function modelsText(m: Models): string {
+export function modelsText(m: Models): string {
   switch (m.phase) {
     case 'idle': return t('not downloaded yet; they download at the first recording')
     case 'checking': return t('checking')

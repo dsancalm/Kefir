@@ -19,15 +19,15 @@ afterEach(() => {
 
 describe('the profile outside Electron', () => {
   // Kefir must never read or write Yogurt's own profile on the same computer
-  it("is Kefir's own on a Mac, not Yogurt's", () => {
+  // and Dioni wants all of Kefir in ~/.kefir, next to the versions install.sh puts there: one folder to look in or remove
+  it("is ~/.kefir on a Mac, not Yogurt's profile nor ~/Library/Application Support", () => {
     onPlatform('darwin')
-    expect(userDataDir()).toBe(join(homedir(), 'Library', 'Application Support', 'Kefir'))
+    expect(userDataDir()).toBe(join(homedir(), '.kefir'))
   })
-  it('follows XDG_DATA_HOME on Linux, else ~/.local/share/kefir', () => {
+  it('is ~/.kefir on Linux too, whatever XDG_DATA_HOME says', () => {
     onPlatform('linux')
-    expect(userDataDir()).toBe(join(homedir(), '.local', 'share', 'kefir'))
     process.env.XDG_DATA_HOME = '/data'
-    expect(userDataDir()).toBe(join('/data', 'kefir'))
+    expect(userDataDir()).toBe(join(homedir(), '.kefir'))
   })
   it('is still the one KEFIR_USER_DATA names (tests, the fake-mode smoke)', () => {
     process.env.KEFIR_USER_DATA = '/tmp/profile'

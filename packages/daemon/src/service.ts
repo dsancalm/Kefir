@@ -10,8 +10,19 @@ import { dirname, join } from 'node:path'
 export const LABEL = 'io.github.dsancalm.kefir.daemon'
 export const UNIT = 'kefir.service'
 
-/** what to run: this Node with kefird's script, and the environment it needs (KEFIR_RESOURCES and the like) */
-export type Launch = { node: string; script: string; env: Record<string, string> }
+/**
+ * what to run: this Node with kefird's script, and the environment it needs (KEFIR_RESOURCES and the like). On a Mac,
+ * launcher is Kefir.app's program when the package has it (macLauncher): it runs node and kefird as its child, so macOS
+ * asks for the microphone and the call's sound for Kefir instead of node (packages/release/macos/launcher.c)
+ */
+export type Launch = { node: string; script: string; env: Record<string, string>; launcher?: string }
+
+/** Kefir.app's program in the package kefird's script comes from (<package>/app/out/kefir/kefird.js), on a Mac */
+export function macLauncher(script: string, o: { platform?: string; exists?: (f: string) => boolean } = {}): string | undefined {
+  if ((o.platform ?? process.platform) !== 'darwin') return undefined
+  const file = join(dirname(script), '..', '..', '..', 'Kefir.app', 'Contents', 'MacOS', 'Kefir')
+  return (o.exists ?? existsSync)(file) ? file : undefined
+}
 /** what the service passes on from this environment, so it runs with the same profile and helpers as by hand */
 export const SERVICE_ENV = ['KEFIR_RESOURCES', 'KEFIR_MODELS_DIR', 'KEFIR_USER_DATA', 'XDG_DATA_HOME']
 export const serviceEnv = (env: NodeJS.ProcessEnv = process.env): Record<string, string> => Object.fromEntries(SERVICE_ENV.flatMap((k) => (env[k] ? [[k, env[k]!]] : [])))
@@ -32,8 +43,7 @@ export function launchdPlist(l: Launch, logDir: string): string {
   <key>Label</key><string>${LABEL}</string>
   <key>ProgramArguments</key>
   <array>
-    <string>${xml(l.node)}</string>
-    <string>${xml(l.script)}</string>
+${[...(l.launcher ? [l.launcher] : []), l.node, l.script].map((a) => `    <string>${xml(a)}</string>`).join('\n')}
   </array>
   <key>EnvironmentVariables</key>
   <dict>

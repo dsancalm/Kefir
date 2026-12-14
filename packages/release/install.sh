@@ -87,6 +87,8 @@ case $version in */*|*..*) fail "the package has no version; nothing was install
 "$pkg/bin/kefir" --version >/dev/null || fail "Kefir does not run on this computer" "Kefir no funciona en este ordenador"
 
 mkdir -p "$home/versions"
+# ~/.kefir is also kefird's profile (meetings, models, logs), so it is yours alone, as kefird leaves it
+chmod 700 "$home"
 rm -rf "$home/versions/$version"
 mv "$pkg" "$home/versions/$version"
 ln -sfn "versions/$version" "$home/current"
