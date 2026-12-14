@@ -10,10 +10,10 @@ licence of where it comes from:
   License Condition v1.0: what the commits in this repository that are not in
   Yogurt's history add or change (in a merge of Yogurt, only the changes Kefir
   itself makes in the merge). Today that is the folders packages/cli,
-  packages/daemon, app/src/kefir and docs/kefir; the files
+  packages/daemon, packages/release, app/src/kefir and docs/kefir; the files
   app/kefir.vite.config.ts, app/src/main/resources.ts, app/test/kefirCore.test.ts,
-  .gitattributes and .github/workflows/kefir-ci.yml; and Kefir's edits to
-  Yogurt's files.
+  .gitattributes, .github/workflows/kefir-ci.yml and
+  .github/workflows/kefir-release.yml; and Kefir's edits to Yogurt's files.
 
 Where Yogurt's code is copied into a file Kefir added, the copied code keeps
 Yogurt's licence only; the Commons Clause covers the rest of that file.
