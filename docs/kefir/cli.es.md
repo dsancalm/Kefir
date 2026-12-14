@@ -40,6 +40,6 @@ kefir show <id>
 
 - Todos los comandos aceptan `--json`: la respuesta en JSON por stdout; un error como `{"error":{"message","code"}}` por stderr.
 - Los mensajes salen en castellano si el equipo está en español (la lista de idiomas del Mac; en Linux `LC_ALL`, `LC_MESSAGES` o `LANG`) y en inglés en otro caso. Los ficheros exportados usan los encabezados en castellano o inglés de Yogurt.
-- Códigos de salida: `0` bien, `1` error (un rechazo como «Ya se está grabando», una línea de comandos incorrecta), `2` kefird no está en marcha, se está parando o no responde a tiempo (30 s).
+- Códigos de salida: `0` bien, `1` error (un rechazo como «Ya se está grabando», una línea de comandos incorrecta), `2` kefird no está en marcha, se está parando o no responde a tiempo (30 s; 10 s en `daemon` y `doctor`).
 
 `node app/out/kefir/e2e-cli.js` ejecuta la prueba de principio a fin que pasa la CI de Kefir: la CLI maneja un kefird real en modo simulado.

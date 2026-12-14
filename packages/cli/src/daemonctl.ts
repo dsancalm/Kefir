@@ -4,7 +4,7 @@
  * saving its recording (that one answers only ping, and a kefird started meanwhile leaves).
  */
 import { spawn } from 'node:child_process'
-import { closeSync, mkdirSync, openSync, readFileSync } from 'node:fs'
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { call, DaemonError, DaemonTimeoutError, NoDaemonError } from '../../daemon/src/client'
 import { lockFile } from '../../daemon/src/lock'
@@ -35,7 +35,7 @@ async function gone(profile: string, pid: number, ms: number): Promise<void> {
   const end = Date.now() + ms
   for (;;) {
     if (Number.isInteger(pid) && pid > 0 ? !alive(pid) || lockPid(profile) !== pid : !(await answers(socketFile(profile)))) return
-    if (Date.now() > end) throw new Error(t('kefird (pid {pid}) did not stop in {seconds} s', { pid: String(pid), seconds: ms / 1000 }))
+    if (Date.now() > end) throw new Error(t('kefird (pid {pid}) did not stop in {seconds} s. If it is stuck, end it with: kill -9 {pid}', { pid: String(pid), seconds: ms / 1000 }))
     await sleep(150)
   }
 }
@@ -80,7 +80,7 @@ export async function startDaemon(o: { profile: string; script: string; env?: No
     } catch (e) { if (!isStopping(e)) throw e }
     // it went before its log was open: what it said is in kefird.out.log
     if (exited !== undefined && exited !== 0) throw new Error(t('kefird exited with {code}; its log says why: {file}', { code: String(exited), file: outLog(o.profile) }))
-    if (Date.now() > end) throw new Error(t('kefird did not start in {seconds} s; its log says why: {file}', { seconds: 60, file: logFile(o.profile) }))
+    if (Date.now() > end) throw new Error(t('kefird did not start in {seconds} s; its log says why: {file}', { seconds: 60, file: service && process.platform === 'linux' ? 'journalctl --user -u kefir' : existsSync(logFile(o.profile)) ? logFile(o.profile) : outLog(o.profile) }))
     await sleep(200)
   }
 }

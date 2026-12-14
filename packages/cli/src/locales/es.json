@@ -27,7 +27,6 @@
   "-n is a whole number from 1": "-n es un número entero desde 1",
   "No log yet ({file})": "Todavía no hay registro ({file})",
   "kefird is installed as a service ({file}) and running (pid {pid})": "kefird está instalado como servicio ({file}) y en marcha (pid {pid})",
-  "kefird's service is stopped and removed ({file})": "El servicio de kefird está parado y eliminado ({file})",
   "kefird was not installed as a service": "kefird no estaba instalado como servicio",
   "Could not reach GitHub to look for a newer Kefir (kefir daemon logs says why)": "No se ha podido consultar GitHub para buscar una versión nueva de Kefir (kefir daemon logs dice por qué)",
   "Kefir {current} is the newest version": "Kefir {current} es la versión más reciente",
@@ -84,7 +83,6 @@
   "Exit codes: 0 done, 1 error, 2 kefird is not running.": "Códigos de salida: 0 bien, 1 error, 2 kefird no está en marcha.",
   "Unknown command: {name}. See kefir help": "Comando desconocido: {name}. Mira kefir help",
   "kefird is stopping. Try again once it has stopped (kefir daemon status)": "kefird se está parando. Vuelve a intentarlo cuando se haya parado (kefir daemon status)",
-  "kefird (pid {pid}) did not stop in {seconds} s": "kefird (pid {pid}) no se ha parado en {seconds} s",
   "kefird exited with {code}; its log says why: {file}": "kefird ha terminado con {code}; su registro dice por qué: {file}",
   "kefird did not start in {seconds} s; its log says why: {file}": "kefird no ha arrancado en {seconds} s; su registro dice por qué: {file}",
   "checking": "comprobando",
@@ -141,5 +139,7 @@
   "export <id> --format md|json|txt [-o file]": "export <id> --format md|json|txt [-o fichero]",
   "config get|set <key> [value]": "config get|set <clave> [valor]",
   "backup export|import <file.zip>": "backup export|import <fichero.zip>",
-  "available": "listo"
+  "available": "listo",
+  "kefird (pid {pid}) did not stop in {seconds} s. If it is stuck, end it with: kill -9 {pid}": "kefird (pid {pid}) no se ha parado en {seconds} s. Si está bloqueado, termínalo con: kill -9 {pid}",
+  "kefird's service is removed ({file})": "El servicio de kefird se ha eliminado ({file})"
 }

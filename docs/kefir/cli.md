@@ -40,6 +40,6 @@ kefir show <id>
 
 - Every command takes `--json`: the answer as JSON on stdout; an error as `{"error":{"message","code"}}` on stderr.
 - Messages are in Spanish when the computer is in Spanish (the Mac's language list; on Linux `LC_ALL`, `LC_MESSAGES` or `LANG`) and in English otherwise. Exported files use Yogurt's own Spanish or English headings.
-- Exit codes: `0` done, `1` error (a refusal such as "Already recording", a wrong command line), `2` kefird is not running, is stopping, or does not answer in time (30 s).
+- Exit codes: `0` done, `1` error (a refusal such as "Already recording", a wrong command line), `2` kefird is not running, is stopping, or does not answer in time (30 s; 10 s for `daemon` and `doctor`).
 
 `node app/out/kefir/e2e-cli.js` runs the end-to-end check Kefir CI runs: the CLI drives a real kefird in fake mode.

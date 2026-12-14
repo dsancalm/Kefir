@@ -2,7 +2,7 @@
  * kefir, Kefir's command line: every command talks to kefird over its socket (packages/daemon), except `daemon logs`,
  * `--version` and `help`. Every command takes --json. Exit codes: 0 done, 1 error, 2 kefird is not running (or stopping).
  */
-import { readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { parseArgs, type ParseArgsConfig } from 'node:util'
 import pkg from '../package.json'
@@ -14,7 +14,7 @@ import type { MicsView } from '../../../app/src/shared/types'
 import { call, DaemonError, DaemonTimeoutError, NoDaemonError } from '../../daemon/src/client'
 import { logFile, socketFile, systemLanguages } from '../../daemon/src/config'
 import { install, installedService, serviceEnv, uninstall } from '../../daemon/src/service'
-import { isStopping, startDaemon, status, stopDaemon } from './daemonctl'
+import { isStopping, outLog, startDaemon, status, stopDaemon } from './daemonctl'
 import { configText, devicesText, doctorText, exportText, listText, pendingNote, percent, shortId, showText, statusText, type Check, type Shown, type Status } from './format'
 import { cliLanguage, t, useLanguage } from './i18n'
 
@@ -222,9 +222,11 @@ const COMMANDS: Record<string, Command> = {
           const n = c.values.lines === undefined ? 100 : Number(c.values.lines)
           if (!Number.isInteger(n) || n < 1) throw new UsageError(t('-n is a whole number from 1'))
           let text: string
-          try { text = readFileSync(logFile(c.profile), 'utf8') } catch { throw new Error(t('No log yet ({file})', { file: logFile(c.profile) })) }
+          // kefird.out.log has what a kefird that died before opening its log said
+          const file = [logFile(c.profile), outLog(c.profile)].find((f) => existsSync(f))
+          try { text = readFileSync(file ?? logFile(c.profile), 'utf8') } catch { throw new Error(t('No log yet ({file})', { file: logFile(c.profile) })) }
           const lines = text.trimEnd().split('\n').slice(-n)
-          print(c, { file: logFile(c.profile), lines }, lines.join('\n'))
+          print(c, { file: file ?? logFile(c.profile), lines }, lines.join('\n'))
           return 0
         }
         case 'install': {
@@ -243,7 +245,7 @@ const COMMANDS: Record<string, Command> = {
         }
         case 'uninstall': {
           const file = uninstall()
-          print(c, { file }, file ? t("kefird's service is stopped and removed ({file})", { file }) : t('kefird was not installed as a service'))
+          print(c, { file }, file ? t("kefird's service is removed ({file})", { file }) : t('kefird was not installed as a service'))
           return 0
         }
         default: throw new UsageError(t('Usage: {usage}', { usage }))
