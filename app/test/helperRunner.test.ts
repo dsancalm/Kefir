@@ -7,7 +7,7 @@ import { createHelperRunner } from '../src/main/calendar'
 /** a stand-in helper: answers at once, or waits (like a permission question nobody answered) */
 function fakeHelper() {
   const dir = mkdtempSync(join(tmpdir(), 'yogurt-helper-'))
-  const file = join(dir, 'yogurt-mac')
+  const file = join(dir, 'kefir-mac')
   writeFileSync(file, '#!/bin/sh\nif [ "$1" = wait ]; then exec sleep 60; fi\necho \'{"ok":true}\'\n')
   chmodSync(file, 0o755)
   return file

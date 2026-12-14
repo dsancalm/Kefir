@@ -10,7 +10,7 @@ const main = join(import.meta.dirname, '../out/main/index.js')
 
 async function launch() {
   const userData = mkdtempSync(join(tmpdir(), 'yogurt-trash-'))
-  const app = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData } })
+  const app = await electron.launch({ args: [main], env: { ...process.env, KEFIR_FAKE: '1', KEFIR_USER_DATA: userData } })
   const page = await app.firstWindow()
   await expect(page.getByTestId('home')).toBeVisible()
   return { app, page, userData }

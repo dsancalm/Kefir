@@ -299,7 +299,7 @@ describe('the pass after a meeting that was listened to as it went', () => {
     const known: Array<[string, Float32Array]> = [['0-1500', Float32Array.from([1, 0])]], clips: Array<[string, Float32Array]> = [['9000-10500', tone(1.5, 0.5)]]
     const voices = hookVoices({
       store, queue: createQueue({ recording: () => false, smallMac: false }), on: () => true, model: () => '/models/voices/voice.onnx',
-      trackFile: () => '/meetings/me.m4a', helper: () => '/bin/yogurt-audio', changed: () => {}, log: (s) => logs.push(s),
+      trackFile: () => '/meetings/me.m4a', helper: () => '/bin/kefir-audio', changed: () => {}, log: (s) => logs.push(s),
       early: { ready: (id, track, spans) => { expect([id, track, spans.length]).toEqual([m.id, 'me', 4]); return { known, clips, early: 1 } }, done },
       tellApart: async (r) => { asked.push(r); return { turns: r.spans.map((x, i) => ({ ...x, voice: i % 2 })), voices: 2, windows: { embedded: 2, known: 2 } } },
     })

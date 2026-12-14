@@ -6,7 +6,7 @@
  * The AppImage never does: its launcher (build/linux-launcher.sh) adds the switch, and a relaunch couldn't mount it again.
  */
 export function x11Relaunch(platform: string, argv: string[], env: Record<string, string | undefined>, execPath: string): { execPath: string; args: string[] } | null {
-  if (platform !== 'linux' || env.YOGURT_FAKE === '1') return null
+  if (platform !== 'linux' || env.KEFIR_FAKE === '1') return null
   // XWayland is there only with DISPLAY; without it, Wayland is all there is
   if (!env.WAYLAND_DISPLAY || !env.DISPLAY) return null
   if (env.APPIMAGE || argv.some((a) => a.startsWith('--ozone-platform'))) return null

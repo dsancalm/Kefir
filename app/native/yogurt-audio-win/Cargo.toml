@@ -1,7 +1,7 @@
-# yogurt-audio for Windows: the same recorder protocol as native/yogurt-audio (Swift), written with WASAPI.
+# kefir-audio for Windows: the same recorder protocol as native/yogurt-audio (Swift), written with WASAPI.
 # Every version is exact and at least two weeks old; Cargo.lock carries the checksums.
 [package]
-name = "yogurt-audio"
+name = "kefir-audio"
 version = "0.1.0"
 edition = "2021"
 # the oldest compiler the lockfile resolves for, so transitive picks stay on older releases
@@ -11,7 +11,7 @@ publish = false
 license = "MIT"
 
 [[bin]]
-name = "yogurt-audio"
+name = "kefir-audio"
 path = "src/main.rs"
 
 [dependencies]

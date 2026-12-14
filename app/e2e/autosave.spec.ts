@@ -9,7 +9,7 @@ import { DatabaseSync } from 'node:sqlite'
 
 async function launch(env: Record<string, string> = {}) {
   const userData = mkdtempSync(join(tmpdir(), 'yogurt-autosave-'))
-  const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData, ...env } })
+  const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: { ...process.env, KEFIR_FAKE: '1', KEFIR_USER_DATA: userData, ...env } })
   const page = await app.firstWindow()
   await expect(page.getByTestId('home')).toBeVisible()
   await app.evaluate(() => (globalThis as unknown as { __fake__: { manyMeetings(o: { n: number; clean: boolean }): void } }).__fake__.manyMeetings({ n: 1, clean: true }))
@@ -173,7 +173,7 @@ test('closing retains the renderer and last keystroke; failed quit returns to no
 
 test('backup refuses unsaved text without replacing the previous archive; retry exports the exact latest note', async () => {
   const out = join(mkdtempSync(join(tmpdir(), 'yogurt-autosave-backup-')), 'backup.zip')
-  const { app, page, db, id } = await launch({ YOGURT_BACKUP_PATH: out })
+  const { app, page, db, id } = await launch({ KEFIR_BACKUP_PATH: out })
   try {
     await selectNoteVersion(page, 'mine')
     await page.getByTestId('note-mine').fill('Saved before the failed edit')
@@ -282,7 +282,7 @@ test('an older save view arriving during new typing cannot replace the visible e
 
 test('backup flushes a renderer-only draft after transport failure before invoking the export handler', async () => {
   const out = join(mkdtempSync(join(tmpdir(), 'yogurt-transport-backup-')), 'backup.zip')
-  const { app, page, db, id } = await launch({ YOGURT_BACKUP_PATH: out })
+  const { app, page, db, id } = await launch({ KEFIR_BACKUP_PATH: out })
   try {
     expect((await page.evaluate(() => window.yogurt.backup.export())).ok).toBe(true)
     const original = readFileSync(out), stored = db.prepare('SELECT mine FROM notes WHERE meeting_id = ?').get(id)

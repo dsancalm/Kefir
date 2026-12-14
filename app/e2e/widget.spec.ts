@@ -12,7 +12,7 @@ async function launch(settings?: object, micAck?: string, ...switches: string[])
   const userData = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
   if (settings) writeFileSync(join(userData, 'settings.json'), JSON.stringify(settings))
   // These tests control foreground/background explicitly instead of competing for native focus.
-  const app = await electron.launch({ args: [...switches, main], env: { ...process.env, YOGURT_BACKGROUND: '1', YOGURT_FAKE: '1', YOGURT_USER_DATA: userData, ...(micAck && { YOGURT_FAKE_MIC_ACK: micAck }) } })
+  const app = await electron.launch({ args: [...switches, main], env: { ...process.env, KEFIR_BACKGROUND: '1', KEFIR_FAKE: '1', KEFIR_USER_DATA: userData, ...(micAck && { KEFIR_FAKE_MIC_ACK: micAck }) } })
   // the config's actionTimeout never reaches Electron's windows: without this a click that can't land waits out the
   // whole test, and the stuck app then holds up the worker's teardown too (how "pause says Paused" failed once)
   app.context().setDefaultTimeout(15_000)
@@ -635,7 +635,7 @@ test('hover transcript shows a readable conversation and keeps your place when n
     const log = preview.getByTestId('widget-preview-text')
     await expect(preview.getByTestId('widget-preview-bubble')).toHaveCount(24)
     await expect(w.getByTestId('widget')).toHaveCSS('height', '390px')
-    if (process.env.YOGURT_UI_REVIEW !== 'before') {
+    if (process.env.KEFIR_UI_REVIEW !== 'before') {
       await expect(log).toHaveCSS('overflow-y', 'scroll')
       const scrollbar = () => log.evaluate(el => ({ width: getComputedStyle(el, '::-webkit-scrollbar').width, color: getComputedStyle(el, '::-webkit-scrollbar-thumb').backgroundColor, gutter: el.getBoundingClientRect().width - el.clientWidth }))
       const resting = await scrollbar()
@@ -683,7 +683,7 @@ test('hover transcript shows a readable conversation and keeps your place when n
       await preview.screenshot({ path: testInfo.outputPath(`preview-${colorScheme}-latest.png`) })
     }
     const before = (await fake<{ presented: number }>(app, 'main')).presented
-    if (process.env.YOGURT_UI_REVIEW !== 'before') {
+    if (process.env.KEFIR_UI_REVIEW !== 'before') {
       await expect(preview.getByTestId('widget-preview-open')).toHaveCount(0)
       await expect(preview.locator('.widget-preview-header')).toHaveCount(0)
     }

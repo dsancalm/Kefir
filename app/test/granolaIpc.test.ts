@@ -31,7 +31,7 @@ let dir: string, file: string
 const recording = vi.fn(() => false), previouslyImported = vi.fn(() => false)
 const ids = new Set<string>(), garbled = new Set<string>(), saved: Record<string, unknown>[] = []
 const start = () => hookGranola({ settingsFile: file, window: () => ({ webContents: sender }) as never,
-  usedGranola: process.env.YOGURT_FAKE_GRANOLA === '1', sourceIds: () => [...ids], garbledSourceIds: () => [...garbled],
+  usedGranola: process.env.KEFIR_FAKE_GRANOLA === '1', sourceIds: () => [...ids], garbledSourceIds: () => [...garbled],
   recording, previouslyImported, save(args) {
     if (!args.summary) throw new Refusal('Missing summary')
     saved.push(args)
@@ -43,7 +43,7 @@ const start = () => hookGranola({ settingsFile: file, window: () => ({ webConten
 beforeEach(() => {
   vi.clearAllMocks()
   recording.mockReturnValue(false); previouslyImported.mockReturnValue(false); ids.clear(); garbled.clear(); saved.length = 0
-  vi.stubEnv('YOGURT_FAKE_GRANOLA', '1')
+  vi.stubEnv('KEFIR_FAKE_GRANOLA', '1')
   dir = mkdtempSync(join(tmpdir(), 'yogurt-granola-test-')); file = join(dir, 'settings.json')
   start()
 })
@@ -54,7 +54,7 @@ it('offers only a detected, unimported source outside recording, and remembers d
   recording.mockReturnValue(true); expect(call('offer')).toBe(false)
   recording.mockReturnValue(false); previouslyImported.mockReturnValue(true); expect(call('offer')).toBe(false)
   previouslyImported.mockReturnValue(false); call('dismiss'); start(); expect(call('offer')).toBe(false)
-  vi.stubEnv('YOGURT_FAKE_GRANOLA', '0'); file = join(dir, 'another.json'); start()
+  vi.stubEnv('KEFIR_FAKE_GRANOLA', '0'); file = join(dir, 'another.json'); start()
   expect(call('offer')).toBe(false)
   expect(status().phase).toBe('idle')
 })

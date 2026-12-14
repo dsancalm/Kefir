@@ -175,7 +175,7 @@ const shareGuard = createShareGuard({ now: () => (isFake() ? fakeNow() : Date.no
 /** the setting was turned on or off: the mic is watched for it even with call detection off (set once detection starts) */
 let shareMicChanged = () => {}
 /** test runs: no window on screen, never takes focus from what the person is doing */
-const BACKGROUND = process.env.YOGURT_BACKGROUND === '1'
+const BACKGROUND = process.env.KEFIR_BACKGROUND === '1'
 /** how this Yogurt started (#147): an AI app's start waits quietly, with no call watching, until the person opens it */
 let quietStart: ReturnType<typeof createQuietStart> | undefined
 /** work a quiet Yogurt waits for before quitting by itself (set once notes and setup exist) */
@@ -193,8 +193,8 @@ app.on('second-instance', (_e, argv) => {
 
 /** Links open in the user's browser, never inside the app window. */
 function openExternally(url: string) {
-  // fake mode opens nothing (tests), unless a person trying it by hand asks for links (YOGURT_FAKE_OPEN_LINKS=1)
-  if ((!isFake() || process.env.YOGURT_FAKE_OPEN_LINKS === '1') && /^https:\/\//.test(url)) void shell.openExternal(url)
+  // fake mode opens nothing (tests), unless a person trying it by hand asks for links (KEFIR_FAKE_OPEN_LINKS=1)
+  if ((!isFake() || process.env.KEFIR_FAKE_OPEN_LINKS === '1') && /^https:\/\//.test(url)) void shell.openExternal(url)
 }
 
 let updateWidgetVisibility = () => {}
@@ -294,7 +294,7 @@ function createSetup(): SetupController {
     getHardware: isFake() ? () => fakeHardware(platform) : async () => toHardware(await readSysInfo(userDataDir()), process.platform === 'darwin' ? undefined : await probeGpu()),
     // the one in this build: new models come with app updates
     getCatalog: async () => loadCatalog({ bundled: bundledCatalog, licenses }),
-    download: isFake() ? fakeDownloadDeps({ stepMs: Number(process.env.YOGURT_FAKE_STEP_MS ?? 5), notesMs: Number(process.env.YOGURT_FAKE_NOTES_MODEL_MS ?? 0), notesFailOnce: process.env.YOGURT_FAKE_NOTES_MODEL_FAIL_ONCE === '1' }) : modelDownloads(),
+    download: isFake() ? fakeDownloadDeps({ stepMs: Number(process.env.KEFIR_FAKE_STEP_MS ?? 5), notesMs: Number(process.env.KEFIR_FAKE_NOTES_MODEL_MS ?? 0), notesFailOnce: process.env.KEFIR_FAKE_NOTES_MODEL_FAIL_ONCE === '1' }) : modelDownloads(),
     ...(isFake() ? { sha256Override: 'FAKE' } : {}),
     // Windows and Linux: speech models timed on this computer (asr/speedCheck.ts); a Mac never is
     ...(platform === 'darwin' ? {} : { speed: { ...speedStore(speedFile()), measure: isFake() ? fakeMeasure() : (model: string, o?: { cpu?: boolean }) => measureSpeed(model, { binary: whisperServerPath(), vadModel: vadModelPath(), clip: speedClipPath() ?? '', cpu: o?.cpu, pidFile: timingPid() }) } }),
@@ -308,7 +308,7 @@ function createSetup(): SetupController {
     },
   })
 }
-/** why Parakeet is not used: the kill switch (YOGURT_ASR=whisper, or "asr": "whisper" in settings.json), or a build without parakeet-server */
+/** why Parakeet is not used: the kill switch (KEFIR_ASR=whisper, or "asr": "whisper" in settings.json), or a build without parakeet-server */
 const parakeetOff = (): string | null => asrKillSwitch(process.env, loadSettings(join(userDataDir(), 'settings.json')))
   ?? (isFake() || existsSync(parakeetServerPath()) ? null : 'parakeet-server is not in this build')
 /**
@@ -324,13 +324,13 @@ const timingPid = () => join(userDataDir(), 'speech-timing.pid')
 /** what the speed check found (Windows and Linux) */
 const speedFile = () => join(userDataDir(), 'speech-speed.json')
 
-/** What this computer can do (fake mode can pretend with YOGURT_FAKE_PLATFORM): Windows and Linux read their calendar from a calendar link */
+/** What this computer can do (fake mode can pretend with KEFIR_FAKE_PLATFORM): Windows and Linux read their calendar from a calendar link */
 const platform = platformOf(process.platform, process.env)
 const caps = capabilities(platform)
 setCalendarSupported(caps.calendar)
-// the call apps yogurt-system names on this computer (fake mode's helper speaks in a Mac's ids)
+// the call apps kefir-system names on this computer (fake mode's helper speaks in a Mac's ids)
 useCallApps(isFake() ? 'darwin' : process.platform)
-/** Windows and Linux: the recorder lists the mics itself (yogurt-audio mic-devices) */
+/** Windows and Linux: the recorder lists the mics itself (kefir-audio mic-devices) */
 const audioHelper = createHelperRunner(audioHelperPath)
 /** Windows: the recorder said the mic is blocked (Privacy & security), until a recording hears it again */
 let micBlocked = false
@@ -430,7 +430,7 @@ const fakeCallWatch: Watch = (ids, onLine) => {
   void import('./callNames/fake').then((m) => { if (!stopped) inner = m.fakeWatch()(ids, onLine) })
   return { stop: () => { stopped = true; inner?.stop() } }
 }
-const macName = () => (isFake() ? process.env.YOGURT_FAKE_FULL_NAME ?? 'Sam Rivera' : macFullName())
+const macName = () => (isFake() ? process.env.KEFIR_FAKE_FULL_NAME ?? 'Sam Rivera' : macFullName())
 
 /** starting and pausing a recording the way home and the widget do, for AI apps (set once detection starts) */
 let recordingControls: { start(o: { eventId?: string; title?: string }): Promise<StartResult>; pause(id: unknown, paused: unknown): boolean } | undefined
@@ -469,7 +469,7 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
   app.on('will-quit', () => micWatch?.stop())
   refreshCalendarConsumers = () => signals.invalidateCalendar()
   let lastReading: { micApps: MicApp[]; runningApps?: string[] } | undefined, readings = 0
-  // yogurt-system (Windows, Linux) reads no single process yet; the Mac helper does
+  // kefir-system (Windows, Linux) reads no single process yet; the Mac helper does
   if (process.platform === 'darwin') micPidsNow = (app) => (lastReading ? micPids(lastReading.micApps, lastReading.runningApps, app) : [])
   const now = isFake() ? fakeNow : Date.now
   let fakeSilence: number | undefined
@@ -489,7 +489,7 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
     // no "Take notes?" while onboarding is still on screen
     ready: () => !onboardingShowing(),
     // fake mode: tests can shorten the grace
-    graceMs: isFake() && process.env.YOGURT_FAKE_CALL_GONE_MS ? Number(process.env.YOGURT_FAKE_CALL_GONE_MS) : CALL_GONE_MS,
+    graceMs: isFake() && process.env.KEFIR_FAKE_CALL_GONE_MS ? Number(process.env.KEFIR_FAKE_CALL_GONE_MS) : CALL_GONE_MS,
     callWindow: (id) => callWindowOf(id),
     lookForCall: (m, back) => { if (m.app) lookForCallOf(m.app, back) },
   })
@@ -784,7 +784,7 @@ app.whenReady().then(() => {
       console.info('APP', `desktop file: ${ensureDesktopEntry({ dataHome, dataDirs, icon: linuxWindowIcon(), appImage: process.env.APPIMAGE, execPath: process.execPath })}`)
     } catch (e) { console.warn('APP', 'desktop file not written', e) }
   }
-  const askOnboarding = !isFake() || !!process.env.YOGURT_FAKE_PERMISSIONS
+  const askOnboarding = !isFake() || !!process.env.KEFIR_FAKE_PERMISSIONS
   if (askOnboarding) beginReminderOnboarding(join(userDataDir(), 'settings.json'))
   const settings = loadSettings(join(userDataDir(), 'settings.json'))
   // Repair conflicting saved choices before the first window or recording.
@@ -823,7 +823,7 @@ app.whenReady().then(() => {
     file: join(userDataDir(), 'settings.json'), get: getCalendar, seal: sealSecret, open: openSecret,
   }) : null
   if (calendarLinks) setCalendarLinkSource(calendarLinks, { alongside: !caps.calendarLink })
-  const usedGranola = isFake() ? process.env.YOGURT_FAKE_GRANOLA === '1' : granolaUsed()
+  const usedGranola = isFake() ? process.env.KEFIR_FAKE_GRANOLA === '1' : granolaUsed()
   // set once the voice model's download exists, further down
   let speakersApartChanged: (() => void) | undefined
   const preferences = hookPreferences({
@@ -852,7 +852,7 @@ app.whenReady().then(() => {
       app.relaunch(relaunchOptions(process.platform, app.isPackaged, process.execPath, process.env.APPIMAGE)); app.quit()
       return true
     },
-    slowStartMs: isFake() ? Number(process.env.YOGURT_FAKE_BOOT_MS ?? 0) : 0,
+    slowStartMs: isFake() ? Number(process.env.KEFIR_FAKE_BOOT_MS ?? 0) : 0,
     onSpoken: () => { spokenChanged(); if (wantsWhisper()) setup.wantWhisper() },
   })
   // Music and Spotify pause while a meeting records, and play again after
@@ -869,7 +869,7 @@ app.whenReady().then(() => {
   ipcMain.handle('setup:retry', () => setup.retry())
   ipcMain.handle('setup:skip-upgrade', () => setup.skipUpgrade())
   ipcMain.handle('setup:download-upgrade', () => setup.downloadUpgrade())
-  const store = openStore(join(userDataDir(), 'yogurt.db'))
+  const store = openStore(join(userDataDir(), 'kefir.db'))
   storeRef = store
   store.markInterrupted()
   const settingsFile = join(userDataDir(), 'settings.json')
@@ -947,7 +947,7 @@ app.whenReady().then(() => {
     spoken: () => spokenSetting(loadSettings(settingsFile)),
     // Apple's on-device speech for the live words (macOS 26, Apple Silicon); fake mode has a stand-in when a test asks
     speech: {
-      host: { platform: process.platform, arch: process.arch, osRelease: isFake() ? (process.env.YOGURT_FAKE_SPEECH === '1' ? '25.4.0' : '24.0.0') : os.release() }, binary: audioHelperPath(),
+      host: { platform: process.platform, arch: process.arch, osRelease: isFake() ? (process.env.KEFIR_FAKE_SPEECH === '1' ? '25.4.0' : '24.0.0') : os.release() }, binary: audioHelperPath(),
       ui: () => localeOf(loadSettings(join(userDataDir(), 'settings.json')), systemLocale()), last: () => store.lastLanguage(),
       ...(isFake() ? { locales: async () => ({ available: true, supported: ['en-US', 'es-ES'], installed: ['en-US'] }), install: async () => true } : {}),
     } })
@@ -1001,7 +1001,7 @@ app.whenReady().then(() => {
     return g
   }, (e) => { console.warn("couldn't check the graphics", e); return null })
   // fake mode: the fixed Mac (a bigger one) unless a test asks for a 16 GB one
-  const smallMac = isFake() ? process.env.YOGURT_FAKE_SMALL_MAC === '1' : isSmallMac(os.totalmem())
+  const smallMac = isFake() ? process.env.KEFIR_FAKE_SMALL_MAC === '1' : isSmallMac(os.totalmem())
   const memory = notesMemory(smallMac)
   const model = createNotesModel({ engine, modelPath: () => setup.notesPath(), onLoaded: path => setup.notesModelLoaded(path), contextSize: memory.contextSize, ...(memory.releaseSpeech ? { beforeLoad: releaseIdleSpeech } : {}) })
   // first run: the notes model lands after recording already works; jobs wait in the queue for it
@@ -1051,8 +1051,8 @@ app.whenReady().then(() => {
     ...(automatic ? { keep: endedAt => keepsRecording(loadSettings(settingsFile), endedAt) } : {}),
   })
   // who is who by voice on the other side, once a meeting is finished: before its summary (voices/)
-  // off unless turned on in Settings → Beta (a test asks for its stand-in with YOGURT_FAKE_VOICES)
-  const speakersApart = () => tellsSpeakersApart(loadSettings(settingsFile)) || (isFake() && process.env.YOGURT_FAKE_VOICES === '1')
+  // off unless turned on in Settings → Beta (a test asks for its stand-in with KEFIR_FAKE_VOICES)
+  const speakersApart = () => tellsSpeakersApart(loadSettings(settingsFile)) || (isFake() && process.env.KEFIR_FAKE_VOICES === '1')
   // its model comes in the background once recording works, like the other models after the first (never in fake mode)
   const voicesModel = voiceModel({
     item: bundledCatalog.voices, dir: modelsFolder(), download: modelDownloads(), on: speakersApart,
@@ -1079,7 +1079,7 @@ app.whenReady().then(() => {
   })
   const voices = hookVoices({
     early,
-    store, queue, on: speakersApart, model: voicesModel.path, myNames: () => [me(), macName()], off: isFake() && process.env.YOGURT_FAKE_VOICES !== '1', fake: isFake(),
+    store, queue, on: speakersApart, model: voicesModel.path, myNames: () => [me(), macName()], off: isFake() && process.env.KEFIR_FAKE_VOICES !== '1', fake: isFake(),
     trackFile: (id, track) => trackFile(meetingDir(id), track, audioKinds),
     passed: passedMeetings(join(userDataDir(), 'voices-passed.json')),
     meetings: () => store.meetings({ limit: 1000 }).filter(m => m.state === 'stopped' || m.state === 'done').map(m => m.id),
@@ -1287,7 +1287,7 @@ app.whenReady().then(() => {
   ipcMain.handle('conversations:rename', (_e, id: unknown, title: unknown) => { if (isId(id) && typeof title === 'string') conversations.rename(id, title) })
   ipcMain.handle('conversations:delete', (_e, id: unknown) => { if (isId(id)) conversations.remove(id) })
   // a meeting's two tracks, once recording has finished them (fake mode writes wav stand-ins)
-  const audioKinds: AudioExt[] = isFake() && process.env.YOGURT_FAKE_AUDIO_M4A === '1' ? ['m4a'] : audioExts(process.platform, isFake())
+  const audioKinds: AudioExt[] = isFake() && process.env.KEFIR_FAKE_AUDIO_M4A === '1' ? ['m4a'] : audioExts(process.platform, isFake())
   const meetingDir = (id: string) => join(userDataDir(), 'meetings', id)
   const finishedMeeting = (id: string) => { const m = store.meeting(id); return !!m && m.state !== 'recording' }
   protocol.handle(AUDIO_SCHEME, createAudioHandler({ dirOf: meetingDir, known: finishedMeeting, ready: async (id) => { await rejoined; await recordingSettled(id); if (isFake()) await waitForFakeAudioMetadata() }, exts: audioKinds }))
@@ -1729,7 +1729,7 @@ app.whenReady().then(() => {
     }
     return was
   })
-  hookSearch(store, searchThread(join(userDataDir(), 'yogurt.db')))
+  hookSearch(store, searchThread(join(userDataDir(), 'kefir.db')))
   // the window's own moves (home, a note from the list): remembered here so a reload stays where it was
   ipcMain.on('nav:go', (_e, r: unknown) => {
     if (!isAppRoute(r)) return
@@ -1745,12 +1745,12 @@ app.whenReady().then(() => {
   startDetection(() => calendarLinks?.invalidate(), mics)
   void setup.start()
   // new versions from GitHub Releases, downloaded in the background and installed on quit
-  const updatesAvailable = updatesOn({ packaged: app.isPackaged, fake: isFake(), profile: !!process.env.YOGURT_USER_DATA, platform: process.platform, appImage: !!process.env.APPIMAGE,
+  const updatesAvailable = updatesOn({ packaged: app.isPackaged, fake: isFake(), profile: !!process.env.KEFIR_USER_DATA, platform: process.platform, appImage: !!process.env.APPIMAGE,
     feed: app.isPackaged && existsSync(join(process.resourcesPath, 'app-update.yml')),
     preview: app.isPackaged && isPreviewBuild((() => { try { return readFileSync(join(app.getAppPath(), 'package.json'), 'utf8') } catch { return '' } })()) })
   hookUpdates({ file: join(userDataDir(), 'settings.json'), available: updatesAvailable, recording: () => !!activeMeeting(), quiet: () => !!quietStart?.quiet(),
     // fake mode: a test pretends a version downloaded
-    fake: isFake() && process.env.YOGURT_FAKE_UPDATE ? { version: process.env.YOGURT_FAKE_UPDATE, restarted: () => { updateRestarts++ } } : undefined })
+    fake: isFake() && process.env.KEFIR_FAKE_UPDATE ? { version: process.env.KEFIR_FAKE_UPDATE, restarted: () => { updateRestarts++ } } : undefined })
     .catch((err) => console.warn("couldn't start looking for new versions", err))
   // the Dock icon, or opening Yogurt again (Spotlight, Applications, Finder) with no Dock or menu bar icon: the main window,
   // even while the widget is up or after its window was closed

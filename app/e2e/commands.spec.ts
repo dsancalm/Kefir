@@ -6,7 +6,7 @@ import { join } from 'node:path'
 
 async function launch(env: Record<string, string> = {}) {
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
-    ...process.env, YOGURT_BACKGROUND: '1', YOGURT_FAKE: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-commands-')), ...env,
+    ...process.env, KEFIR_BACKGROUND: '1', KEFIR_FAKE: '1', KEFIR_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-commands-')), ...env,
   } })
   const page = await app.firstWindow()
   await expect(page.getByTestId('home')).toBeVisible()
@@ -14,7 +14,7 @@ async function launch(env: Record<string, string> = {}) {
 }
 
 test('@everywhere search returns focus with the same ring the opener had', async () => {
-  const { app, page } = await launch({ YOGURT_BACKGROUND: process.env.YOGURT_BACKGROUND ?? '1' })
+  const { app, page } = await launch({ KEFIR_BACKGROUND: process.env.KEFIR_BACKGROUND ?? '1' })
   try {
     const opener = page.getByTestId('nav-home'), search = page.getByTestId('search')
     await opener.click()
@@ -279,7 +279,7 @@ test('command ranking controls visible order, selection and Enter alongside matc
 })
 
 test('Enter during a pending search follows command ranking', async () => {
-  const { app, page } = await launch({ YOGURT_FAKE_SEARCH_SLOW: '1' })
+  const { app, page } = await launch({ KEFIR_FAKE_SEARCH_SLOW: '1' })
   try {
     const id = await app.evaluate(() => (globalThis as unknown as { __fake__: { bigMeeting(n: number): string } }).__fake__.bigMeeting(0))
     await page.evaluate(id => window.yogurt.meetings.rename(id, 'Dark mode planning'), id)
@@ -431,7 +431,7 @@ test('people filters recognize exact identities and require a choice for partial
 })
 
 test('closing the palette cancels a pending Enter while search is still answering', async () => {
-  const { app, page } = await launch({ YOGURT_FAKE_SEARCH_SLOW: '1' })
+  const { app, page } = await launch({ KEFIR_FAKE_SEARCH_SLOW: '1' })
   try {
     await app.evaluate(() => (globalThis as unknown as { __fake__: { manyMeetings(n: number): void } }).__fake__.manyMeetings(1))
     await page.reload()
@@ -614,7 +614,7 @@ test("a mouse's back and forward buttons move through pages like ⌘[ and ⌘]",
 })
 
 test('the palette recovers from a rejected read', async () => {
-  const { app, page } = await launch({ YOGURT_BACKGROUND: process.env.YOGURT_BACKGROUND ?? '1' })
+  const { app, page } = await launch({ KEFIR_BACKGROUND: process.env.KEFIR_BACKGROUND ?? '1' })
   try {
     const setAvailable = (available: boolean) => app.evaluate(({ ipcMain }, available) => {
       ipcMain.removeHandler('search:query')

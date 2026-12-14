@@ -1,5 +1,5 @@
-import { resolve } from 'node:path'
-import { defineConfig } from 'vite'
+import { resolve, sep } from 'node:path'
+import { defineConfig, type Plugin } from 'vite'
 import app from './package.json'
 
 /**
@@ -7,7 +7,7 @@ import app from './package.json'
  * paths main's modules take from __dirname, such as ../../resources and ../../e2e/fixtures, find the same folders).
  * ES modules (node-llama-cpp can't be required), with __dirname and require put in front as electron-vite does for
  * out/main. Packages stay in node_modules; `electron` is an empty stand-in.
- *   pnpm -C app exec vite build -c kefir.vite.config.ts && YOGURT_FAKE=1 node app/out/kefir/smoke.js
+ *   pnpm -C app exec vite build -c kefir.vite.config.ts && KEFIR_FAKE=1 node app/out/kefir/smoke.js
  * kefird (packages/daemon) is built here too, as out/kefir/kefird.js, with the workers it forks (engine.js, voices.js)
  * and its end-to-end check (e2e-meeting.js); the CLI (packages/cli) as out/kefir/kefir.js, with its own (e2e-cli.js).
  * As electron-vite does for the app, only app/package.json's dependencies stay in node_modules (native code, big
@@ -20,7 +20,22 @@ const cjsShim = [
   'const require = __kefir_module__.createRequire(import.meta.url)',
 ].join('\n')
 
+/**
+ * Kefir's name in what Yogurt's modules say (app/src: messages, errors, logs and the locale tables): every "Yogurt" in
+ * their code becomes "Kefir" in this build, without changing their files (so Yogurt's changes still merge). Kefir's own
+ * code (packages/) names Yogurt only where it means Yogurt, and is left as it is.
+ */
+const kefirName: Plugin = {
+  name: 'kefir-name',
+  enforce: 'post',
+  transform(code, id) {
+    if (!id.startsWith(resolve(import.meta.dirname, 'src') + sep) || !code.includes('Yogurt')) return null
+    return { code: code.replaceAll('Yogurt', 'Kefir'), map: null }
+  },
+}
+
 export default defineConfig({
+  plugins: [kefirName],
   resolve: { alias: { electron: resolve(import.meta.dirname, 'src/kefir/electron.ts') } },
   ssr: { noExternal: true, external: Object.keys(app.dependencies) },
   build: {

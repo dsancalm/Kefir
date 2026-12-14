@@ -69,10 +69,10 @@ jobs:
       - name: Build the native helpers
         # Linux leaves whisper-server out (the fake-mode tests don't use it); macOS builds every helper
         env:
-          YOGURT_NO_WHISPER: ${{ runner.os == 'Linux' && '1' || '' }}
+          KEFIR_NO_WHISPER: ${{ runner.os == 'Linux' && '1' || '' }}
         run: pnpm -C app native
       - name: The helpers start (Linux)
-        # helpers-smoke.mjs checks the Linux and Windows helper layout (yogurt-system, the word list...), not the Mac one
+        # helpers-smoke.mjs checks the Linux and Windows helper layout (kefir-system, the word list...), not the Mac one
         if: runner.os == 'Linux'
         run: |
           pulseaudio --start --exit-idle-time=-1
@@ -81,15 +81,15 @@ jobs:
         if: runner.os == 'macOS'
         run: |
           cd app/resources/bin
-          ls -l yogurt-audio yogurt-mac yogurt-mcp whisper-server parakeet-server
-          { ./yogurt-audio 2>&1 || true; } | grep -q 'usage: yogurt-audio'
+          ls -l kefir-audio kefir-mac yogurt-mcp whisper-server parakeet-server
+          { ./kefir-audio 2>&1 || true; } | grep -q 'usage: kefir-audio'
           ./parakeet-server --help >/dev/null
       - name: Yogurt's core in plain Node (fake meeting)
         # Kefir phase 2: without Electron, a meeting records, is transcribed after the call, gets its notes and is saved
         # in SQLite; the notes engine runs in a forked Node process (app/src/kefir/smoke.ts)
         run: |
           pnpm -C app exec vite build -c kefir.vite.config.ts
-          YOGURT_FAKE=1 node app/out/kefir/smoke.js
+          KEFIR_FAKE=1 node app/out/kefir/smoke.js
       - name: kefird records a meeting end to end (fake meeting)
         # Kefir phase 3: the daemon, driven through its socket as the CLI will be: models, start, stop, transcript, notes,
         # call detection, SIGTERM, backups, the voices worker (packages/daemon/e2e/meeting.ts, built in the step above)

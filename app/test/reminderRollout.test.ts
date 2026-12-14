@@ -52,7 +52,7 @@ it('marks only a profile with neither settings nor a notes database, before othe
 
 it.each(['empty', 'malformed', 'notes'] as const)('does not mistake an existing %s profile for a fresh install', existing => {
   const dir = directory(), file = join(dir, 'settings.json')
-  if (existing === 'notes') writeFileSync(join(dir, 'yogurt.db'), 'fixture only')
+  if (existing === 'notes') writeFileSync(join(dir, 'kefir.db'), 'fixture only')
   else writeFileSync(file, existing === 'empty' ? '{}' : '{broken')
   beginReminderOnboarding(file)
   expect(loadSettings(file).reminderOnboarding).toBeUndefined()

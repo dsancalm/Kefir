@@ -1,5 +1,5 @@
-//! `yogurt-system call-watch MS ID...` on Windows: who is in a call and who is talking, as the call app shows it through
-//! UI Automation, one JSON line per reading (the same shape as yogurt-mac's call-watch and Linux's calls.rs).
+//! `kefir-system call-watch MS ID...` on Windows: who is in a call and who is talking, as the call app shows it through
+//! UI Automation, one JSON line per reading (the same shape as kefir-mac's call-watch and Linux's calls.rs).
 //! UI Automation needs no permission. Chromium (Meet in Chrome or Edge, and the new Teams, which is Edge's WebView2)
 //! gives its page's elements with their DOM classes as ClassName; Zoom gives its own controls.
 

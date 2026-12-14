@@ -11,7 +11,7 @@ const zoom = { bundleId: 'us.zoom.xos', name: 'zoom.us' }
 
 async function launch(env: Record<string, string> = {}) {
   const userData = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
-  const app = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData, ...env } })
+  const app = await electron.launch({ args: [main], env: { ...process.env, KEFIR_FAKE: '1', KEFIR_USER_DATA: userData, ...env } })
   const page = await app.firstWindow()
   await expect(page.getByTestId('home')).toBeVisible()
   return { app, page }
@@ -127,7 +127,7 @@ test('My notes and Summary tabs switch versions; summary actions regenerate', as
 
 test('people added and removed by hand are saved, and the notes are written again with them', async () => {
   // no names from the fake call, so the meeting starts with nobody but the person
-  const { app, page } = await launch({ YOGURT_FAKE_AX: 'denied' })
+  const { app, page } = await launch({ KEFIR_FAKE_AX: 'denied' })
   try {
     const id = await finished(app, page)
     const editor = page.getByTestId('note-enhanced-editor')
@@ -171,7 +171,7 @@ test('people added and removed by hand are saved, and the notes are written agai
 })
 
 test('edited summaries can dismiss an attendee change until membership changes again', async ({}, testInfo) => {
-  const { app, page } = await launch({ YOGURT_FAKE_AX: 'denied', YOGURT_FAKE_LLM_MS: '2' })
+  const { app, page } = await launch({ KEFIR_FAKE_AX: 'denied', KEFIR_FAKE_LLM_MS: '2' })
   try {
     const ann = { name: 'Ann Lee', email: null }
     const id = await finished(app, page, [ann, ann])

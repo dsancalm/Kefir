@@ -8,7 +8,7 @@ for (const locale of ['en', 'ar'] as const) for (const theme of ['light', 'dark'
     const userData = mkdtempSync(join(tmpdir(), 'yogurt-ask-naming-'))
     writeFileSync(join(userData, 'settings.json'), JSON.stringify({ theme }))
     const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
-      ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData, YOGURT_SYSTEM_LANGUAGES: locale,
+      ...process.env, KEFIR_FAKE: '1', KEFIR_USER_DATA: userData, KEFIR_SYSTEM_LANGUAGES: locale,
     } })
     const ask = locale === 'ar' ? 'اسأل' : 'Ask'
     const conversations = locale === 'ar' ? 'المحادثات' : 'Conversations'

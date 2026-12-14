@@ -23,7 +23,7 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   introSeen?: boolean
   /** The optional bigger notes model stays off until explicitly downloaded again. */
   notesUpgradeSkipped?: boolean
-  /** no screen sets this: "whisper" turns Parakeet off and transcribes as before it existed (also YOGURT_ASR=whisper) */
+  /** no screen sets this: "whisper" turns Parakeet off and transcribes as before it existed (also KEFIR_ASR=whisper) */
   asr?: string
   /** a meeting was in a language Parakeet doesn't cover: the bigger whisper for this computer is kept (and fetched where it is missing) */
   asrWhisperWanted?: boolean
@@ -108,7 +108,7 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
 
 /** A missing welcome flag is not a fresh install; a profile with either settings or notes is already in use. */
 export function beginReminderOnboarding(file: string): void {
-  if (!existsSync(file) && !existsSync(join(dirname(file), 'yogurt.db'))) updateSettings(file, { reminderOnboarding: 'pending', tellSpeakersApart: true })
+  if (!existsSync(file) && !existsSync(join(dirname(file), 'kefir.db'))) updateSettings(file, { reminderOnboarding: 'pending', tellSpeakersApart: true })
 }
 
 /** "English only" unless Multi-language or another language was picked */

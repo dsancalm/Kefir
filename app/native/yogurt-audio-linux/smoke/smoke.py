@@ -1,4 +1,4 @@
-"""CI smoke test of the Linux yogurt-audio against a real PulseAudio with virtual devices (smoke.sh sets them up):
+"""CI smoke test of the Linux kefir-audio against a real PulseAudio with virtual devices (smoke.sh sets them up):
 a 440 Hz tone plays into the default output (them), a 1 kHz tone into a virtual mic (me).
 Checks the stdout protocol, the stdin commands, device changes, the Ogg Opus files, and record/join/inspect round trips.
 Usage: smoke.py HELPER WORKDIR"""

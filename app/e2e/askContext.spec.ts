@@ -6,7 +6,7 @@ import { join } from 'node:path'
 // CI only: this Mac's local E2E guard remains in force.
 test('Ask shares meeting history and drafts, and Command-J starts the right context', async () => {
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
-    ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-ask-context-')),
+    ...process.env, KEFIR_FAKE: '1', KEFIR_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-ask-context-')),
   } })
   try {
     const page = await app.firstWindow()
@@ -75,7 +75,7 @@ test('Ask shares meeting history and drafts, and Command-J starts the right cont
 
 test('the note panel and full conversation expose Rename and a single Delete confirmation', async () => {
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
-    ...process.env, YOGURT_FAKE: '1', YOGURT_FAKE_LLM_MS: '10', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-ask-actions-')),
+    ...process.env, KEFIR_FAKE: '1', KEFIR_FAKE_LLM_MS: '10', KEFIR_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-ask-actions-')),
   } })
   try {
     const page = await app.firstWindow()
@@ -176,7 +176,7 @@ test('the note panel and full conversation expose Rename and a single Delete con
 
 test('Ask anchors context growth and retains picker results between searches', async () => {
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
-    ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-ask-layout-')),
+    ...process.env, KEFIR_FAKE: '1', KEFIR_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-ask-layout-')),
   } })
   try {
     const page = await app.firstWindow()

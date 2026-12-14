@@ -32,7 +32,7 @@ describe('the notes engine off a Mac: a graphics card that hangs', () => {
     // the next load runs without the graphics card
     const again = e.load('m.gguf', 32768, 8192)
     expect(procs).toHaveLength(2)
-    expect(procs[1].env?.YOGURT_ENGINE_GPU).toBe('off')
+    expect(procs[1].env?.KEFIR_ENGINE_GPU).toBe('off')
     procs[1].answer('load', { contextSize: 32768 })
     await expect(again).resolves.toEqual({ contextSize: 32768 })
   })
@@ -75,7 +75,7 @@ describe('the notes engine off a Mac: a graphics card that hangs', () => {
     await vi.advanceTimersByTimeAsync(1001)
     expect(await probe).toBeInstanceOf(GraphicsGaveUpError)
     void e.load('m.gguf', 32768, 8192).catch(() => {})
-    expect(procs[1].env?.YOGURT_ENGINE_GPU).toBe('off')
+    expect(procs[1].env?.KEFIR_ENGINE_GPU).toBe('off')
   })
 
   it('tells the log which graphics the model loaded on', async () => {
@@ -124,7 +124,7 @@ describe('the notes engine off a Mac: a graphics card that is lost, and a proces
     const c = win.chat(chat, () => {}).catch((x) => x)
     fail(procs[0], 'chat', 'vk::Queue::submit: ErrorDeviceLost'); await c
     void win.load('m.gguf', 32768, 8192).catch(() => {})
-    expect(procs[1].env?.YOGURT_ENGINE_GPU).toBe('off')
+    expect(procs[1].env?.KEFIR_ENGINE_GPU).toBe('off')
 
     procs.length = 0
     const linux = new UtilityEngine('engine.js', { gpuFallback: true, cpuCrashes: true, ...limits })
@@ -132,7 +132,7 @@ describe('the notes engine off a Mac: a graphics card that is lost, and a proces
     const d = linux.chat(chat, () => {}).catch((x) => x)
     fail(procs[0], 'chat', 'VK_ERROR_DEVICE_LOST'); await d
     void linux.load('m.gguf', 32768, 8192).catch(() => {})
-    expect(procs[1].env?.YOGURT_ENGINE_GPU).toBeUndefined()
+    expect(procs[1].env?.KEFIR_ENGINE_GPU).toBeUndefined()
   })
 
   it('an ordinary error leaves the engine running', async () => {
@@ -150,37 +150,37 @@ describe('the notes engine off a Mac: a graphics card that is lost, and a proces
     procs[0].emit('exit', 132)
     expect(await first).toBeInstanceOf(GraphicsGaveUpError)
     const second = e.load('m.gguf', 32768, 8192).catch((x) => x)
-    expect(procs[1].env?.YOGURT_ENGINE_GPU).toBe('off')
+    expect(procs[1].env?.KEFIR_ENGINE_GPU).toBe('off')
     procs[1].emit('exit', 132)
     expect(await second).not.toBeInstanceOf(GraphicsGaveUpError)
     void e.load('m.gguf', 32768, 8192).catch(() => {})
-    expect(procs[2].env?.YOGURT_ENGINE_GPU).toBeUndefined()
+    expect(procs[2].env?.KEFIR_ENGINE_GPU).toBeUndefined()
   })
 })
 
 describe('Linux: big allocations kept away from Electron\'s allocator (#32)', () => {
   it('the shim is used on Linux only, and only when it was shipped', () => {
     const has = () => true, none = () => false
-    expect(engineShim('linux', ['/r/bin/libyogurt-bigalloc.so'], has)).toBe('/r/bin/libyogurt-bigalloc.so')
-    expect(engineShim('linux', ['/r/bin/libyogurt-bigalloc.so'], none)).toBeUndefined()
-    expect(engineShim('darwin', ['/r/bin/libyogurt-bigalloc.so'], has)).toBeUndefined()
-    expect(engineShim('win32', ['/r/bin/libyogurt-bigalloc.so'], has)).toBeUndefined()
+    expect(engineShim('linux', ['/r/bin/libkefir-bigalloc.so'], has)).toBe('/r/bin/libkefir-bigalloc.so')
+    expect(engineShim('linux', ['/r/bin/libkefir-bigalloc.so'], none)).toBeUndefined()
+    expect(engineShim('darwin', ['/r/bin/libkefir-bigalloc.so'], has)).toBeUndefined()
+    expect(engineShim('win32', ['/r/bin/libkefir-bigalloc.so'], has)).toBeUndefined()
     // LD_PRELOAD splits on spaces and colons: such a path would never load, so the next one (or none) is used
-    expect(engineShim('linux', ['/My Apps/bin/libyogurt-bigalloc.so', '/a:b/libyogurt-bigalloc.so', '/r/bin/libyogurt-bigalloc.so'], has)).toBe('/r/bin/libyogurt-bigalloc.so')
+    expect(engineShim('linux', ['/My Apps/bin/libkefir-bigalloc.so', '/a:b/libkefir-bigalloc.so', '/r/bin/libkefir-bigalloc.so'], has)).toBe('/r/bin/libkefir-bigalloc.so')
   })
 
   it('with the shim, every engine process gets it in LD_PRELOAD, on the card or not, next to one already set', async () => {
     const before = process.env.LD_PRELOAD
     process.env.LD_PRELOAD = '/home/me/other.so'
     try {
-      const e = new UtilityEngine('engine.js', { gpuFallback: true, preload: '/r/bin/libyogurt-bigalloc.so', ...limits })
+      const e = new UtilityEngine('engine.js', { gpuFallback: true, preload: '/r/bin/libkefir-bigalloc.so', ...limits })
       void e.load('m.gguf', 32768, 8192).catch(() => {})
-      expect(procs[0].env?.LD_PRELOAD).toBe('/r/bin/libyogurt-bigalloc.so:/home/me/other.so')
-      expect(procs[0].env?.YOGURT_ENGINE_GPU).toBeUndefined()
+      expect(procs[0].env?.LD_PRELOAD).toBe('/r/bin/libkefir-bigalloc.so:/home/me/other.so')
+      expect(procs[0].env?.KEFIR_ENGINE_GPU).toBeUndefined()
       procs[0].emit('exit', 132)
       void e.load('m.gguf', 32768, 8192).catch(() => {})
-      expect(procs[1].env?.LD_PRELOAD).toBe('/r/bin/libyogurt-bigalloc.so:/home/me/other.so')
-      expect(procs[1].env?.YOGURT_ENGINE_GPU).toBe('off')
+      expect(procs[1].env?.LD_PRELOAD).toBe('/r/bin/libkefir-bigalloc.so:/home/me/other.so')
+      expect(procs[1].env?.KEFIR_ENGINE_GPU).toBe('off')
     } finally {
       if (before === undefined) delete process.env.LD_PRELOAD
       else process.env.LD_PRELOAD = before

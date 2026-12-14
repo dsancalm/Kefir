@@ -6,7 +6,7 @@ import { selectNoteVersion } from './noteVersion'
 
 for (const theme of ['light', 'dark'] as const) test(`a render failure preserves edits, logs diagnostics, reloads and quits without a false save warning in ${theme}`, async () => {
   const userData = mkdtempSync(join(tmpdir(), 'yogurt-renderer-guard-'))
-  const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData } })
+  const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: { ...process.env, KEFIR_FAKE: '1', KEFIR_USER_DATA: userData } })
   let closed = false
   app.on('close', () => { closed = true })
   try {

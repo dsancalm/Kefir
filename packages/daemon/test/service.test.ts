@@ -102,7 +102,7 @@ describe('kefir daemon start with the service installed', () => {
 
 describe('the environment a service was installed with', () => {
   // kefir update installs the service again with it, so kefird keeps its profile whatever shell the update runs in
-  const env = { YOGURT_USER_DATA: '/Users/d i/My "Kefir" 100%/a&b<c>', XDG_DATA_HOME: '/data/$HOME/x\\y', KEFIR_RESOURCES: '/opt/kefir' }
+  const env = { KEFIR_USER_DATA: '/Users/d i/My "Kefir" 100%/a&b<c>', XDG_DATA_HOME: '/data/$HOME/x\\y', KEFIR_RESOURCES: '/opt/kefir' }
   it('is read back from the launchd agent and the systemd unit as they were written', () => {
     const d = home()
     const plist = join(d, `${LABEL}.plist`), unit = join(d, 'kefir.service')

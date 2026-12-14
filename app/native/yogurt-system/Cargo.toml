@@ -1,7 +1,7 @@
-# yogurt-system: what yogurt-mac answers for call detection, on Windows and Linux.
+# kefir-system: what kefir-mac answers for call detection, on Windows and Linux.
 # Same subcommands and JSON as app/native/yogurt-mac, so detectSignals.ts reads either.
 [package]
-name = "yogurt-system"
+name = "kefir-system"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.88"

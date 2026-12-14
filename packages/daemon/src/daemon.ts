@@ -31,7 +31,7 @@ const helpers = () => [
   { name: helperFile('whisper', process.platform), path: whisperServerPath(), required: false },
 ]
 const executable = (path: string) => { try { accessSync(path, constants.X_OK); return true } catch { return false } }
-/** the mic and call audio as macOS has them for this process (yogurt-mac permissions; unknown when it can't say) */
+/** the mic and call audio as macOS has them for this process (kefir-mac permissions; unknown when it can't say) */
 async function macPermissions(): Promise<{ mic: Access; systemAudio: Access }> {
   let raw: unknown = null
   try { raw = await runHelper(['permissions']) } catch (e) { console.warn("couldn't read the permissions", e) }

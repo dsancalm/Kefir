@@ -6,7 +6,7 @@ import { DatabaseSync } from 'node:sqlite'
 
 test('the mic copy of the call (an echo) is simply left out of the transcript, with nothing saying so', async () => {
   const userData = mkdtempSync(join(tmpdir(), 'yogurt-inline-echo-'))
-  const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData } })
+  const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: { ...process.env, KEFIR_FAKE: '1', KEFIR_USER_DATA: userData } })
   let db: DatabaseSync | undefined
   try {
     const page = await app.firstWindow()

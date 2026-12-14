@@ -34,7 +34,7 @@ type Daemon = { proc: ChildProcess; profile: string; sock: string; out: () => st
 async function startDaemon(profile: string): Promise<Daemon> {
   let out = ''
   // the fixtures in English; downloads slow enough to be seen in status
-  const proc = spawn(process.execPath, [kefird], { env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: profile, YOGURT_FAKE_STEP_MS: '300', YOGURT_FAKE_CALL_GONE_MS: '1000', KEFIR_LANGUAGES: 'en-US' }, stdio: ['ignore', 'pipe', 'pipe'] })
+  const proc = spawn(process.execPath, [kefird], { env: { ...process.env, KEFIR_FAKE: '1', KEFIR_USER_DATA: profile, KEFIR_FAKE_STEP_MS: '300', KEFIR_FAKE_CALL_GONE_MS: '1000', KEFIR_LANGUAGES: 'en-US' }, stdio: ['ignore', 'pipe', 'pipe'] })
   proc.stdout!.on('data', (d) => { out += d })
   proc.stderr!.on('data', (d) => { out += d })
   const exit = new Promise<number | null>((resolve) => proc.on('exit', resolve))
@@ -129,7 +129,7 @@ async function main() {
   check(!existsSync(a.sock) && !existsSync(join(profile, 'kefird.pid')), 'SIGTERM: the socket and the lock are removed')
   check(/kefird stopping \(SIGTERM\)[\s\S]*CALL stop meeting=\S+ app=Zoom by=quit[\s\S]*kefird stopped/.test(a.out()), 'SIGTERM: the recording was stopped (by=quit) before exiting')
   // and nothing started on the way out: the stopped meeting waits for the next start, not half transcribed
-  const db = new DatabaseSync(join(profile, 'yogurt.db'), { readOnly: true })
+  const db = new DatabaseSync(join(profile, 'kefir.db'), { readOnly: true })
   const row = db.prepare('SELECT state, transcription_state FROM meetings WHERE id = ?').get(auto!.id) as { state: string; transcription_state: string | null } | undefined
   db.close()
   check(row?.state === 'stopped' && row.transcription_state !== 'transcribing', `SIGTERM: the meeting is saved as stopped and no transcript was started on the way out (${row?.state}, ${row?.transcription_state})`)
@@ -157,7 +157,7 @@ async function main() {
   const log = readFileSync(join(profile, 'logs', 'kefird.log'), 'utf8')
   check(log.includes('kefird ready') && log.includes('kefird stopped'), 'logs/kefird.log has the daemon lines')
   // Linux: the notes engine's allocator shim is found outside Electron once the helpers are built (pnpm -C app native)
-  if (process.platform === 'linux' && existsSync(join(__dirname, '../../resources/bin/libyogurt-bigalloc.so'))) check(log.includes('big allocations go through'), 'Linux: the notes engine gets the allocator shim')
+  if (process.platform === 'linux' && existsSync(join(__dirname, '../../resources/bin/libkefir-bigalloc.so'))) check(log.includes('big allocations go through'), 'Linux: the notes engine gets the allocator shim')
 
   // the voices worker runs in a plain Node process: asked with a model that is not there, it answers with an error
   const voices = fork(join(__dirname, 'voices.js'), [], { serialization: 'advanced', env: workerEnv(process.env) })

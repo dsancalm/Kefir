@@ -5,7 +5,7 @@ import { join } from 'node:path'
 
 test('drags the sidebar edge wider and narrower, and keeps the width', async () => {
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
-    ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-sidebar-resize-')),
+    ...process.env, KEFIR_FAKE: '1', KEFIR_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-sidebar-resize-')),
   } })
   try {
     const page = await app.firstWindow()

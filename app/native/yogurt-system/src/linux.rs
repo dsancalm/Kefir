@@ -18,7 +18,7 @@ use x11rb::protocol::xproto::{Atom, AtomEnum, ConnectionExt, Window};
 /** Monitor sources (a speaker's sound) and every recording stream, from the sound server */
 fn pulse_streams() -> Result<(HashSet<u32>, Vec<Stream>), String> {
     let mut ml = Mainloop::new().ok_or("no main loop")?;
-    let mut ctx = Context::new(&ml, "yogurt-system").ok_or("no context")?;
+    let mut ctx = Context::new(&ml, "kefir-system").ok_or("no context")?;
     // never start a sound server just to ask it
     ctx.connect(None, FlagSet::NOAUTOSPAWN, None).map_err(|e| format!("no sound server: {e}"))?;
     fn turn(ml: &mut Mainloop) -> Result<(), String> {

@@ -16,7 +16,7 @@ async function openRowMenu(row: Locator) {
 
 test('recording rows keep keyboard controls and microphone choices; note controls stay in the toolbar', async () => {
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
-    ...process.env, YOGURT_BACKGROUND: '1', YOGURT_FAKE: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-recording-menus-')),
+    ...process.env, KEFIR_BACKGROUND: '1', KEFIR_FAKE: '1', KEFIR_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-recording-menus-')),
   } })
   try {
     const page = await app.firstWindow()

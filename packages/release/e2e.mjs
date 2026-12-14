@@ -35,7 +35,7 @@ writeFileSync(join(release, 'SHA256SUMS'), sums)
 
 const home = join(work, 'kefir'), bin = join(work, 'bin'), profile = join(work, 'profile')
 const env = { ...process.env, LANG: 'C', LC_ALL: '', LC_MESSAGES: '', KEFIR_HOME: home, KEFIR_BIN_DIR: bin, KEFIR_DOWNLOAD_BASE: `file://${release}`,
-  YOGURT_FAKE: '1', YOGURT_USER_DATA: profile, KEFIR_LANGUAGES: 'en-US', KEFIR_NO_UPDATE_CHECK: '1' }
+  KEFIR_FAKE: '1', KEFIR_USER_DATA: profile, KEFIR_LANGUAGES: 'en-US', KEFIR_NO_UPDATE_CHECK: '1' }
 const sh = (cmd, args, extra = {}) => new Promise((resolve) => {
   execFile(cmd, args, { env: { ...env, ...extra }, timeout: 300_000, maxBuffer: 1 << 24 }, (err, out, errOut) => resolve({ code: err ? (typeof err.code === 'number' ? err.code : -1) : 0, out, err: errOut }))
 })
@@ -192,7 +192,7 @@ case "$*" in
     exec_line=$(grep '^ExecStart=' "$unit" | sed 's/^ExecStart=//')
     envs=$(grep '^Environment=' "$unit" | sed 's/^Environment=//; s/^"//; s/"$//')
     set -- $exec_line
-    ( env -i HOME="$HOME" PATH=/usr/bin:/bin YOGURT_FAKE=1 KEFIR_NO_UPDATE_CHECK=1 KEFIR_LANGUAGES=en-US $envs "$1" "$2" >>"$SVC_LOG.out" 2>&1 & echo $! > "$SVC_PID" ) ;;
+    ( env -i HOME="$HOME" PATH=/usr/bin:/bin KEFIR_FAKE=1 KEFIR_NO_UPDATE_CHECK=1 KEFIR_LANGUAGES=en-US $envs "$1" "$2" >>"$SVC_LOG.out" 2>&1 & echo $! > "$SVC_PID" ) ;;
   *"disable --now"*) [ -f "$SVC_PID" ] && kill -TERM "$(cat "$SVC_PID")" 2>/dev/null ;;
 esac
 exit 0
@@ -206,8 +206,8 @@ async function asService(api) {
   mkdirSync(svcHome)
   writeFileSync(join(fakebin, 'systemctl'), SYSTEMCTL, { mode: 0o755 })
   const shell = { PATH: `${fakebin}:${process.env.PATH}`, HOME: svcHome, XDG_CONFIG_HOME: cfg, XDG_DATA_HOME: undefined, SVC_LOG: join(work, 'svc.log'), SVC_PID: join(work, 'svc.pid') }
-  const installer = { ...shell, YOGURT_USER_DATA: svcProfile }
-  const other = { ...shell, ...api, YOGURT_USER_DATA: undefined }
+  const installer = { ...shell, KEFIR_USER_DATA: svcProfile }
+  const other = { ...shell, ...api, KEFIR_USER_DATA: undefined }
   const unit = () => { try { return readFileSync(join(cfg, 'systemd', 'user', 'kefir.service'), 'utf8') } catch { return null } }
   const runningOn = async () => {
     for (let i = 0; i < 50; i++) {

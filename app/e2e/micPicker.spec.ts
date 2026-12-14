@@ -8,7 +8,7 @@ const fake = <T>(app: ElectronApplication, fn: string, arg?: unknown): Promise<T
 
 test('the mic picker lists the mics, switches the live recording, remembers the choice and falls back to Auto', async () => {
   const userData = mkdtempSync(join(tmpdir(), 'yogurt-mic-'))
-  const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData } })
+  const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: { ...process.env, KEFIR_FAKE: '1', KEFIR_USER_DATA: userData } })
   try {
     const page = await app.firstWindow()
     await expect(page.getByTestId('home')).toBeVisible()

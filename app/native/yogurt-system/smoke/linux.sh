@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Smoke test on a Linux runner with no sound card or screen: a PulseAudio daemon with a silent mic and speaker,
-# recorders named like call apps, and an X server with a window manager. Usage: smoke/linux.sh path/to/yogurt-system
+# recorders named like call apps, and an X server with a window manager. Usage: smoke/linux.sh path/to/kefir-system
 set -euo pipefail
 BIN=$(realpath "$1")
 T=$(mktemp -d)

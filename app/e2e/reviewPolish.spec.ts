@@ -8,8 +8,8 @@ async function launch(permissions = false, env: Record<string, string> = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'yogurt-polish-'))
   writeFileSync(join(dir, 'settings.json'), JSON.stringify({ welcomed: true, introSeen: true }))
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
-    ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: dir,
-    ...(permissions ? { YOGURT_FAKE_PERMISSIONS: 'unknown' } : {}),
+    ...process.env, KEFIR_FAKE: '1', KEFIR_USER_DATA: dir,
+    ...(permissions ? { KEFIR_FAKE_PERMISSIONS: 'unknown' } : {}),
     ...env,
   } })
   const page = await app.firstWindow()
@@ -69,7 +69,7 @@ test('setup lives in the sidebar, opens an accessible checklist, and keeps permi
 })
 
 test('denying both recording inputs keeps the microphone first, then fixes call audio without claiming either is recording', async () => {
-  const { app, page } = await launch(true, { YOGURT_FAKE_ANSWER: 'deny' })
+  const { app, page } = await launch(true, { KEFIR_FAKE_ANSWER: 'deny' })
   try {
     await page.getByTestId('new-note').or(page.getByTestId('past-empty').getByRole('button')).first().click()
     await expect(page.getByTestId('rec-hint')).toContainText("can't hear your microphone or the call")

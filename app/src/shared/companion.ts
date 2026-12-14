@@ -18,4 +18,4 @@ export type CompanionStatus = {
 }
 
 export const phoneCompanionOn = (env: Record<string, string | undefined>, platform: NodeJS.Platform = process.platform): boolean =>
-  platform === 'darwin' || env.YOGURT_PHONE === '1'
+  platform === 'darwin' || env.KEFIR_PHONE === '1'

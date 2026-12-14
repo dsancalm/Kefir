@@ -44,7 +44,7 @@ extraResources:
     to: Credits.html
 # Electron's switches a shipped app doesn't need, off so nobody can run it as plain Node or attach a debugger to it;
 # the app loads only from its own app.asar, checked against the hash in Info.plist.
-# Local debugging can enable the inspector with YOGURT_FUSES=0 in scripts/release-mac.sh.
+# Local debugging can enable the inspector with KEFIR_FUSES=0 in scripts/release-mac.sh.
 electronFuses:
   runAsNode: false
   enableNodeOptionsEnvironmentVariable: false

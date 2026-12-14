@@ -34,7 +34,7 @@ fn start(path: &Path, pre_skip: u64) -> io::Result<(PacketWriter<'static, File>,
     head.extend_from_slice(&0i16.to_le_bytes()); // gain
     head.push(0); // mapping family
     pw.write_packet(head, serial, PacketWriteEndInfo::EndPage, 0)?;
-    let vendor = b"Yogurt";
+    let vendor = b"Kefir";
     let mut tags = b"OpusTags".to_vec();
     tags.extend_from_slice(&(vendor.len() as u32).to_le_bytes());
     tags.extend_from_slice(vendor);
@@ -281,7 +281,7 @@ mod tests {
     use super::*;
 
     fn tmp(name: &str) -> std::path::PathBuf {
-        let d = std::env::temp_dir().join(format!("yogurt-ogg-{}-{}", std::process::id(), crate::random_u32()));
+        let d = std::env::temp_dir().join(format!("kefir-ogg-{}-{}", std::process::id(), crate::random_u32()));
         std::fs::create_dir_all(&d).unwrap();
         d.join(name)
     }

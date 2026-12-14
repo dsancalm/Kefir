@@ -16,7 +16,7 @@ export const SLOW_POLL_MS = { idle: 20_000, recording: 5_000 }
 const FIRST_LINE_MS = 2_000
 
 /**
- * Which apps are on the mic, from one long-lived yogurt-mac mic-watch that prints a line whenever it changes.
+ * Which apps are on the mic, from one long-lived kefir-mac mic-watch that prints a line whenever it changes.
  * Starting a helper every few seconds made coreaudiod and powerd run out of room after about an hour, and the
  * displays never woke again (#143). A watcher that keeps ending is started again with growing waits, then given up on
  * for a slow poll.

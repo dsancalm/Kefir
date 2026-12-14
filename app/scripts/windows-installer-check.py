@@ -138,7 +138,7 @@ def run_app_and_read_models_dir() -> str | None:
     log = PROFILE / 'logs' / 'main.log'
     before = log.read_text(encoding='utf-8', errors='replace') if log.exists() else ''
     exe = next(p for p in (APP_DIR / 'Yogurt.exe', DEFAULT_APP_DIR / 'Yogurt.exe') if p.exists())
-    env = {**os.environ, 'YOGURT_FAKE': '1'}
+    env = {**os.environ, 'KEFIR_FAKE': '1'}
     proc = subprocess.Popen([str(exe)], env=env)
     try:
         def found():

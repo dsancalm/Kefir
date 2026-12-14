@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-// Parakeet reads the languages it covers and whisper the rest (stand-ins, YOGURT_FAKE): what a new install downloads,
+// Parakeet reads the languages it covers and whisper the rest (stand-ins, KEFIR_FAKE): what a new install downloads,
 // who reads a meeting, the kill switch, and an install from before Parakeet moving over.
 // @everywhere: the Windows and Linux runners are those computers; a Mac is itself and pretends to be the other two.
 const main = join(import.meta.dirname, '../out/main/index.js')
@@ -11,7 +11,7 @@ const PARAKEET = 'ggml-parakeet-tdt-0.6b-v3-q8_0.bin', BASE = 'ggml-base-q5_1.bi
 
 const platforms = process.platform === 'darwin' ? ['darwin', 'win32', 'linux'] : [process.platform]
 async function launch(env: Record<string, string> = {}, profile = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))) {
-  const app = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: profile, ...env } })
+  const app = await electron.launch({ args: [main], env: { ...process.env, KEFIR_FAKE: '1', KEFIR_USER_DATA: profile, ...env } })
   const page = await app.firstWindow()
   await expect(page.getByTestId('home')).toBeVisible({ timeout: 15_000 })
   return { app, page, profile }
@@ -33,7 +33,7 @@ const record = async (page: import('@playwright/test').Page) => {
 
 for (const platform of platforms) {
 test(`@everywhere on ${platform}: a new install gets Parakeet and whisper base, and Parakeet reads an English meeting`, async () => {
-  const { app, page, profile } = await launch({ YOGURT_FAKE_PLATFORM: platform })
+  const { app, page, profile } = await launch({ KEFIR_FAKE_PLATFORM: platform })
   try {
     expect(existsSync(model(profile, PARAKEET))).toBe(true)
     expect(existsSync(model(profile, BASE))).toBe(true)
@@ -49,8 +49,8 @@ test(`@everywhere on ${platform}: a new install gets Parakeet and whisper base, 
   } finally { await app.close() }
 })
 
-test(`@everywhere on ${platform}: the kill switch (YOGURT_ASR=whisper): whisper reads the meeting, as before Parakeet`, async () => {
-  const { app, page, profile } = await launch({ YOGURT_FAKE_PLATFORM: platform, YOGURT_ASR: 'whisper' })
+test(`@everywhere on ${platform}: the kill switch (KEFIR_ASR=whisper): whisper reads the meeting, as before Parakeet`, async () => {
+  const { app, page, profile } = await launch({ KEFIR_FAKE_PLATFORM: platform, KEFIR_ASR: 'whisper' })
   try {
     expect(existsSync(model(profile, PARAKEET))).toBe(false)
     expect(existsSync(model(profile, TURBO))).toBe(true)
@@ -65,7 +65,7 @@ test(`@everywhere on ${platform}: the kill switch (YOGURT_ASR=whisper): whisper 
 
 
 test(`@everywhere on ${platform}: a parakeet-server that will not start is no setup error: whisper is picked as before, and reads the meeting`, async () => {
-  const { app, page, profile } = await launch({ YOGURT_FAKE_PLATFORM: platform, YOGURT_FAKE_PARAKEET: 'broken' })
+  const { app, page, profile } = await launch({ KEFIR_FAKE_PLATFORM: platform, KEFIR_FAKE_PARAKEET: 'broken' })
   try {
     await expect(page.getByTestId('setup-error')).toHaveCount(0)
     expect(existsSync(model(profile, TURBO))).toBe(true)

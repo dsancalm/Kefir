@@ -5,7 +5,7 @@ import { join } from 'node:path'
 
 test('attendee suggestions rank invitees, keep distinct email identities, and support keyboard and pointer selection', async () => {
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
-    ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'attendee-suggestions-')),
+    ...process.env, KEFIR_FAKE: '1', KEFIR_USER_DATA: mkdtempSync(join(tmpdir(), 'attendee-suggestions-')),
   } })
   try {
     const page = await app.firstWindow()
@@ -64,7 +64,7 @@ test('attendee suggestions rank invitees, keep distinct email identities, and su
 test('auto titles use current attendees after edits while an edited summary stays intact', async () => {
   test.setTimeout(90_000)
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
-    ...process.env, YOGURT_FAKE: '1', YOGURT_FAKE_LLM_MS: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'attendee-titles-')),
+    ...process.env, KEFIR_FAKE: '1', KEFIR_FAKE_LLM_MS: '1', KEFIR_USER_DATA: mkdtempSync(join(tmpdir(), 'attendee-titles-')),
   } })
   try {
     const page = await app.firstWindow()

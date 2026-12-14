@@ -14,7 +14,7 @@ it('never on X11, without XWayland, on a Mac or Windows, in fake mode, or over a
   expect(electronArgs('linux', { WAYLAND_DISPLAY: 'wayland-0' }, [])).toEqual([])
   expect(electronArgs('darwin', wayland, [])).toEqual([])
   expect(electronArgs('win32', wayland, [])).toEqual([])
-  expect(electronArgs('linux', { ...wayland, YOGURT_FAKE: '1' }, [])).toEqual([])
+  expect(electronArgs('linux', { ...wayland, KEFIR_FAKE: '1' }, [])).toEqual([])
   expect(electronArgs('linux', wayland, ['--ozone-platform=wayland'])).toEqual(['--ozone-platform=wayland'])
 })
 

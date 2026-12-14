@@ -12,7 +12,7 @@ const fake = <T>(app: ElectronApplication, fn: string, arg?: unknown): Promise<T
 
 /** an AI app talking MCP to yogurt-mcp, one JSON message a line */
 function aiApp(userData: string) {
-  const child = spawn(helper, [], { env: { ...process.env, YOGURT_USER_DATA: userData, YOGURT_MCP_NO_LAUNCH: '1' } })
+  const child = spawn(helper, [], { env: { ...process.env, KEFIR_USER_DATA: userData, KEFIR_MCP_NO_LAUNCH: '1' } })
   const replies = new Map<number, { result: { content?: Array<{ text: string }>; isError?: boolean } }>()
   let buf = '', next = 1
   child.stdout.setEncoding('utf8')
@@ -34,7 +34,7 @@ const TABLE = ['## Numbers', '', '| Region | Q3 | Q4 |', '| --- | --- | --- |', 
 
 test('a Markdown table in My notes shows as a table: written over MCP, pasted, and edited back to Markdown', async ({}, info) => {
   const userData = mkdtempSync(join(tmpdir(), 'yogurt-tables-'))
-  const app = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_BACKGROUND: '1', YOGURT_USER_DATA: userData } })
+  const app = await electron.launch({ args: [main], env: { ...process.env, KEFIR_FAKE: '1', KEFIR_BACKGROUND: '1', KEFIR_USER_DATA: userData } })
   let ai: ReturnType<typeof aiApp> | undefined
   try {
     const page = await app.firstWindow()

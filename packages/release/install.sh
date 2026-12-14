@@ -104,7 +104,7 @@ case ":$PATH:" in
 esac
 # Linux: the recorders use the system's PulseAudio libraries (a PipeWire desktop has them); say which ones are missing
 if [ "$target" = linux-x64 ] && command -v ldd >/dev/null; then
-  missing=$(for h in yogurt-audio yogurt-system; do ldd "$home/current/app/resources/bin/$h" 2>/dev/null; done | awk '/not found/ { print $1 }' | sort -u | tr '\n' ' ')
+  missing=$(for h in kefir-audio kefir-system; do ldd "$home/current/app/resources/bin/$h" 2>/dev/null; done | awk '/not found/ { print $1 }' | sort -u | tr '\n' ' ')
   [ -z "$missing" ] || say "Kefir can't record yet: this system lacks ${missing}(Debian/Ubuntu: sudo apt install libpulse0; Fedora: sudo dnf install pulseaudio-libs)" \
     "Kefir aún no puede grabar: a este sistema le falta ${missing}(Debian/Ubuntu: sudo apt install libpulse0; Fedora: sudo dnf install pulseaudio-libs)"
 fi

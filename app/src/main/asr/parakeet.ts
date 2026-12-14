@@ -28,9 +28,9 @@ export function parakeetCovers(language: string | null | undefined): boolean {
  */
 export const needsWhisper = (spoken: Spoken, locale: string): boolean => !parakeetCovers(spoken === 'multi' ? locale : spoken)
 
-/** YOGURT_ASR=whisper, or "asr": "whisper" in settings.json: Parakeet is never used, as before it existed */
+/** KEFIR_ASR=whisper, or "asr": "whisper" in settings.json: Parakeet is never used, as before it existed */
 export function asrKillSwitch(env: Record<string, string | undefined>, settings: { asr?: unknown } = {}): string | null {
-  if (env.YOGURT_ASR?.trim().toLowerCase() === 'whisper') return 'YOGURT_ASR=whisper'
+  if (env.KEFIR_ASR?.trim().toLowerCase() === 'whisper') return 'KEFIR_ASR=whisper'
   if (typeof settings.asr === 'string' && settings.asr.trim().toLowerCase() === 'whisper') return '"asr": "whisper" in settings.json'
   return null
 }

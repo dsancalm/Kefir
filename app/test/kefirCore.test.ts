@@ -14,7 +14,7 @@ const platform = process.platform
 const onPlatform = (p: string) => Object.defineProperty(process, 'platform', { value: p })
 afterEach(() => {
   onPlatform(platform)
-  for (const k of ['YOGURT_USER_DATA', 'XDG_DATA_HOME', 'KEFIR_RESOURCES']) delete process.env[k]
+  for (const k of ['KEFIR_USER_DATA', 'XDG_DATA_HOME', 'KEFIR_RESOURCES']) delete process.env[k]
 })
 
 describe('the profile outside Electron', () => {
@@ -29,8 +29,8 @@ describe('the profile outside Electron', () => {
     process.env.XDG_DATA_HOME = '/data'
     expect(userDataDir()).toBe(join('/data', 'kefir'))
   })
-  it('is still the one YOGURT_USER_DATA names (tests, the fake-mode smoke)', () => {
-    process.env.YOGURT_USER_DATA = '/tmp/profile'
+  it('is still the one KEFIR_USER_DATA names (tests, the fake-mode smoke)', () => {
+    process.env.KEFIR_USER_DATA = '/tmp/profile'
     expect(userDataDir()).toBe('/tmp/profile')
   })
 })
@@ -39,11 +39,11 @@ describe('the resources folder outside Electron', () => {
   // without one, the helpers are looked for next to the build (resources/ in the repo), as in a dev run
   it('is none unless KEFIR_RESOURCES names it', () => {
     expect(resourcesDir()).toBeUndefined()
-    expect(inResources('bin', 'yogurt-audio')).toBeUndefined()
+    expect(inResources('bin', 'kefir-audio')).toBeUndefined()
   })
   it("is KEFIR_RESOURCES, where Kefir's launcher put the helpers", () => {
     process.env.KEFIR_RESOURCES = '/opt/kefir/resources'
-    expect(inResources('bin', 'yogurt-audio')).toBe(join('/opt/kefir/resources', 'bin', 'yogurt-audio'))
+    expect(inResources('bin', 'kefir-audio')).toBe(join('/opt/kefir/resources', 'bin', 'kefir-audio'))
   })
 })
 

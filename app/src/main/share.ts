@@ -53,7 +53,7 @@ export function hookShare(d: { store: Pick<Store, 'meeting' | 'notes' | 'segment
     const m = typeof id === 'string' ? d.store.meeting(id) : undefined
     if (!m) return 'failed'
     // tests name the file themselves; people get the Mac's save panel
-    let path: string | undefined = isFake() ? process.env.YOGURT_EXPORT_PATH : undefined
+    let path: string | undefined = isFake() ? process.env.KEFIR_EXPORT_PATH : undefined
     if (!path) {
       const opts = { title: t('Save as file'), defaultPath: join(app.getPath('documents'), fileNameFor(m.title, m.startedAt)), filters: [{ name: t('Text file'), extensions: ['md'] }] }
       const win = d.window()
@@ -64,7 +64,7 @@ export function hookShare(d: { store: Pick<Store, 'meeting' | 'notes' | 'segment
     let staging: string | undefined
     try {
       // Stage on the destination's filesystem: a failed write must not truncate an earlier export.
-      staging = await mkdtemp(join(dirname(path), '.yogurt-export-'))
+      staging = await mkdtemp(join(dirname(path), '.kefir-export-'))
       const file = join(staging, 'notes.md')
       const notes = d.store.notes(m.id)
       await writeFile(file, toMarkdownFile(m, notes.enhanced ?? notes.mine, transcript(m.id), d.includeRecordingCredit(), notes.enhanced != null ? notes.mine : ''), 'utf8')

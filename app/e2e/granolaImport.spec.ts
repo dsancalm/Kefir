@@ -6,7 +6,7 @@ import { join } from 'node:path'
 
 for (const width of [1100, 720]) for (const theme of ['light', 'dark'] as const) test(`Granola clears its card and remembers CSV imports (${width}, ${theme})`, async ({}, info) => {
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
-    ...process.env, YOGURT_FAKE: '1', YOGURT_FAKE_GRANOLA: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-granola-')),
+    ...process.env, KEFIR_FAKE: '1', KEFIR_FAKE_GRANOLA: '1', KEFIR_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-granola-')),
   } })
   try {
     const page = await app.firstWindow()
@@ -71,8 +71,8 @@ for (const width of [1100, 720]) for (const theme of ['light', 'dark'] as const)
 
 for (const action of ['skip','csv'] as const) test('optional first-run Granola step: ' + action, async () => {
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
-    ...process.env, YOGURT_FAKE:'1', YOGURT_FAKE_PLATFORM:'darwin', YOGURT_FAKE_GRANOLA:'1', YOGURT_FAKE_PERMISSIONS:'granted',
-    YOGURT_FAKE_CALENDAR:'granted', YOGURT_USER_DATA:mkdtempSync(join(tmpdir(), 'yogurt-granola-first-run-')),
+    ...process.env, KEFIR_FAKE:'1', KEFIR_FAKE_PLATFORM:'darwin', KEFIR_FAKE_GRANOLA:'1', KEFIR_FAKE_PERMISSIONS:'granted',
+    KEFIR_FAKE_CALENDAR:'granted', KEFIR_USER_DATA:mkdtempSync(join(tmpdir(), 'yogurt-granola-first-run-')),
   } })
   try {
     const page = await app.firstWindow()

@@ -6,13 +6,13 @@ import { companionDeviceName } from '../src/main/companion/deviceName'
 
 vi.mock('node:child_process', () => ({ execFileSync: vi.fn() }))
 vi.mock('node:os', () => ({ hostname: vi.fn(() => 'MacBook-Pro-1056.local') }))
-vi.mock('../src/main/calendar', () => ({ helperPath: vi.fn(() => '/fixture/yogurt-mac') }))
+vi.mock('../src/main/calendar', () => ({ helperPath: vi.fn(() => '/fixture/kefir-mac') }))
 afterEach(() => vi.clearAllMocks())
 
 it.each(["Alex's MacBook Pro", '李明的 MacBook Pro', 'Studio.local'])('uses the computer name without hostname rewriting (%s)', name => {
   vi.mocked(execFileSync).mockReturnValue(JSON.stringify({ name }))
   expect(companionDeviceName('darwin')).toBe(name)
-  expect(execFileSync).toHaveBeenCalledWith('/fixture/yogurt-mac', ['computer-name'], {
+  expect(execFileSync).toHaveBeenCalledWith('/fixture/kefir-mac', ['computer-name'], {
     encoding: 'utf8', timeout: 2000, stdio: ['ignore', 'pipe', 'ignore'],
   })
   expect(hostname).not.toHaveBeenCalled()

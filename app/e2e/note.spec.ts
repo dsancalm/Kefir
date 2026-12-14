@@ -13,7 +13,7 @@ type Snap = { visible: boolean; view: { kind: string; meetingId: string } | null
 
 async function launch(env: Record<string, string> = {}) {
   const userData = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
-  const app = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData, ...env } })
+  const app = await electron.launch({ args: [main], env: { ...process.env, KEFIR_FAKE: '1', KEFIR_USER_DATA: userData, ...env } })
   const page = await app.firstWindow()
   await expect(page.getByTestId('home')).toBeVisible()
   return { app, page, userData }
@@ -96,7 +96,7 @@ test('Stop ends recording when its metadata cannot save, and Retry saves without
 const stop = async (page: Page) => { await page.getByTestId('note-stop').click(); await expect(page.getByTestId('note-summary-tab')).toHaveAttribute('aria-selected', 'true') }
 
 test('streaming a summary keeps existing blocks at full opacity as nested lists grow', async () => {
-  const { app, page } = await launch({ YOGURT_FAKE_LLM_MS: '100' })
+  const { app, page } = await launch({ KEFIR_FAKE_LLM_MS: '100' })
   try {
     const id = await fake<string>(app, 'bigMeeting', 20)
     await fake(app, 'go', `/note/${id}`)
@@ -313,7 +313,7 @@ test('edits to the enhanced notes stay through flipping to My notes and back, an
 for (const small of [false, true]) {
   test(`a second meeting started while the first one's notes are written keeps recording; the first one's notes finish${small ? ' after it (16 GB Mac)' : ''}`, async () => {
     // slow notes, so the second meeting starts while they are being written
-    const { app, page } = await launch({ YOGURT_FAKE_LLM_MS: '250', ...(small ? { YOGURT_FAKE_SMALL_MAC: '1' } : {}) })
+    const { app, page } = await launch({ KEFIR_FAKE_LLM_MS: '250', ...(small ? { KEFIR_FAKE_SMALL_MAC: '1' } : {}) })
     try {
       const a = await record(app, page)
       await heard(page, a)

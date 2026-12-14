@@ -6,7 +6,7 @@
 //     app/out/kefir/            kefir, kefird and their workers, as app/kefir.vite.config.ts builds them, with
 //                               LICENSES.txt (the licences of the npm packages bundled into them)
 //     app/node_modules/         app/package.json's dependencies (what the build leaves outside), for this system only
-//     app/resources/            the helpers Kefir runs (on a Mac yogurt-audio and yogurt-mac rebuilt with Kefir's
+//     app/resources/            the helpers Kefir runs (on a Mac kefir-audio and kefir-mac rebuilt with Kefir's
 //                               Info.plist and signed ad hoc as io.github.dsancalm.kefir.*), the VAD model, licences
 //     kefir-release.json        version, target and commit (kefir update and install.sh read it)
 //     LICENSE, THIRD_PARTY_NOTICES.md, README.md, README.es.md
@@ -126,8 +126,8 @@ const res = join(app, 'resources')
 const binOut = join(root, 'app', 'resources', 'bin')
 mkdirSync(binOut, { recursive: true })
 const optionalHelpers = partial ? ['whisper-server', 'parakeet-server'] : []
-const helpers = mac ? ['yogurt-audio', 'yogurt-mac', 'whisper-server', 'parakeet-server']
-  : ['yogurt-audio', 'yogurt-system', 'libyogurt-bigalloc.so', 'whisper-server', 'parakeet-server', ...readdirSync(join(res, 'bin')).filter((f) => /^lib(ggml|whisper|parakeet).*\.so/.test(f))]
+const helpers = mac ? ['kefir-audio', 'kefir-mac', 'whisper-server', 'parakeet-server']
+  : ['kefir-audio', 'kefir-system', 'libkefir-bigalloc.so', 'whisper-server', 'parakeet-server', ...readdirSync(join(res, 'bin')).filter((f) => /^lib(ggml|whisper|parakeet).*\.so/.test(f))]
 for (const h of helpers) {
   if (!existsSync(join(res, 'bin', h))) { if (optionalHelpers.includes(h)) { console.warn(`package: ${h} left out (--partial)`); continue } fail(`app/resources/bin/${h} is missing: build the helpers first (pnpm -C app native)`) }
   cpSync(join(res, 'bin', h), join(binOut, h))
@@ -136,8 +136,8 @@ if (mac) {
   // the recorder and the Mac helper again, with Kefir's words in their Info.plist (the permission prompts) and signed ad
   // hoc under Kefir's identifiers; the same command as app/scripts/native.sh, which builds Yogurt's
   for (const [helper, plist, sources] of [
-    ['yogurt-audio', 'audio-helper', ['app/native/yogurt-audio/main.swift']],
-    ['yogurt-mac', 'mac-helper', ['app/native/yogurt-mac/main.swift', 'app/native/yogurt-mac/Clipboard.swift']],
+    ['kefir-audio', 'audio-helper', ['app/native/yogurt-audio/main.swift']],
+    ['kefir-mac', 'mac-helper', ['app/native/yogurt-mac/main.swift', 'app/native/yogurt-mac/Clipboard.swift']],
   ]) {
     const out = join(binOut, helper), info = join(here, 'macos', `${plist}.plist`)
     run('xcrun', ['swiftc', '-O', '-target', 'arm64-apple-macos14.4', ...sources.map((s) => join(repo, s)), '-o', out, '-Xlinker', '-sectcreate', '-Xlinker', '__TEXT', '-Xlinker', '__info_plist', '-Xlinker', info])

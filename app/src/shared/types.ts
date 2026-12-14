@@ -38,7 +38,7 @@ export type MeetingCard = StoredMeetingCard & { paused?: true }
 export type YogurtApi = {
   reportRendererError(report: RendererError): void
   platform: NodeJS.Platform
-  /** the computer the screens are for: the real one, or in fake mode the one YOGURT_FAKE_PLATFORM pretends to be (shortcut keys follow it) */
+  /** the computer the screens are for: the real one, or in fake mode the one KEFIR_FAKE_PLATFORM pretends to be (shortcut keys follow it) */
   os: string
   /** what this computer can do (shared/platform.ts): Windows and Linux hide the calendar and names from calls */
   capabilities: Capabilities

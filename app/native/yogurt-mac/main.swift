@@ -1,35 +1,35 @@
 // Yogurt's Mac helper: the calendars this Mac already has (iCloud, Google, Exchange… added in System Settings →
 // Internet Accounts) through EventKit, and which apps are using the microphone (Core Audio, macOS 14+).
 // Prints JSON; errors go to stderr with exit 1.
-//   yogurt-mac display-notch         → active built-in camera housing in screen-local points, or {}
-//   yogurt-mac dictation-deliver paste|copy|copy-only [restore] → reads JSON text, checks focus, then waits for commit before writing;
+//   kefir-mac display-notch         → active built-in camera housing in screen-local points, or {}
+//   kefir-mac dictation-deliver paste|copy|copy-only [restore] → reads JSON text, checks focus, then waits for commit before writing;
 //                                    prints pasted the moment its paste is sent, before putting the old clipboard back
-//   yogurt-mac dictation-sound start|done  → plays Yogurt's cue (../sounds; Purr or Glass without it) and exits when it ends
-//   yogurt-mac computer-name         → {"name":string}: the name in System Settings, or empty if unavailable
-//   yogurt-mac calendar-status       → {"status":"granted"|"denied"|"notDetermined"}
-//   yogurt-mac calendar-auth         → asks once (the system's own prompt), then the status
-//   yogurt-mac calendar-watch        → "changed" at start and after each burst of EventKit changes, until stdin closes
-//   yogurt-mac events FROM TO        → meetings between two ISO dates (all-day and cancelled ones left out)
-//   yogurt-mac mic-apps              → [{"bundleId","name","pid","app"?}] of processes using audio input right now;
+//   kefir-mac dictation-sound start|done  → plays Yogurt's cue (../sounds; Purr or Glass without it) and exits when it ends
+//   kefir-mac computer-name         → {"name":string}: the name in System Settings, or empty if unavailable
+//   kefir-mac calendar-status       → {"status":"granted"|"denied"|"notDetermined"}
+//   kefir-mac calendar-auth         → asks once (the system's own prompt), then the status
+//   kefir-mac calendar-watch        → "changed" at start and after each burst of EventKit changes, until stdin closes
+//   kefir-mac events FROM TO        → meetings between two ISO dates (all-day and cancelled ones left out)
+//   kefir-mac mic-apps              → [{"bundleId","name","pid","app"?}] of processes using audio input right now;
 //                                       app: the app the process sits inside, when that is another one
-//   yogurt-mac mic-watch             → the same as mic-apps, one JSON line at start and on each change, until stdin closes
+//   kefir-mac mic-watch             → the same as mic-apps, one JSON line at start and on each change, until stdin closes
 //                                       (stdin lines "recording" / "idle" set how often it reads again: 1.5 s / 3 s):
 //                                       one Core Audio client for Yogurt's whole life instead of one per reading (#143)
-//   yogurt-mac running-apps ID...    → the supplied bundle IDs currently present in NSRunningApplication
-//   yogurt-mac browser-title ID      → {"title":string|null}: the front tab's name in Chrome, Arc, Edge, Brave or Safari (only if running)
-//   yogurt-mac permissions           → {"mic":"authorized"|"denied"|"restricted"|"notDetermined","systemAudio":0|1|2,"calendar":…,
+//   kefir-mac running-apps ID...    → the supplied bundle IDs currently present in NSRunningApplication
+//   kefir-mac browser-title ID      → {"title":string|null}: the front tab's name in Chrome, Arc, Edge, Brave or Safari (only if running)
+//   kefir-mac permissions           → {"mic":"authorized"|"denied"|"restricted"|"notDetermined","systemAudio":0|1|2,"calendar":…,
 //                                       "accessibility":bool}
-//   yogurt-mac media-auth            → asks once to control each running player (the system's own prompt), then {"players"}
-//   yogurt-mac mic-auth              → asks for the microphone once (the system's own prompt), then {"status"}
-//   yogurt-mac audio-auth            → asks to record the computer's sound once, then {"status":0|1|2}
-//   yogurt-mac media-pause           → {"paused":[bundle ids]}: pauses Music and Spotify, only those running and playing
-//   yogurt-mac media-resume ID...    → {"resumed":[bundle ids]}: plays those again, unless they are already playing
-//   yogurt-mac mic-devices           → {"devices":[{"uid","name","default":bool}]}: every microphone, and which one the Mac uses now
-//   yogurt-mac ax-auth               → asks for Accessibility once (the system's own prompt), then {"trusted":bool}
-//   yogurt-mac fn-watch [KEY]        → standalone Fn (or right-shift, right-option, right-command, right-control) down/up/cancel until stdin closes; requires Accessibility
-//   yogurt-mac escape-watch          → "escape" at each Escape key-down (not its repeats) until stdin closes; the key still reaches the app in front; requires Accessibility
-//   yogurt-mac held cmd,shift        → returns once one of those keys is let go (dictation's push to talk)
-//   yogurt-mac call-watch MS [--pid N]... ID...
+//   kefir-mac media-auth            → asks once to control each running player (the system's own prompt), then {"players"}
+//   kefir-mac mic-auth              → asks for the microphone once (the system's own prompt), then {"status"}
+//   kefir-mac audio-auth            → asks to record the computer's sound once, then {"status":0|1|2}
+//   kefir-mac media-pause           → {"paused":[bundle ids]}: pauses Music and Spotify, only those running and playing
+//   kefir-mac media-resume ID...    → {"resumed":[bundle ids]}: plays those again, unless they are already playing
+//   kefir-mac mic-devices           → {"devices":[{"uid","name","default":bool}]}: every microphone, and which one the Mac uses now
+//   kefir-mac ax-auth               → asks for Accessibility once (the system's own prompt), then {"trusted":bool}
+//   kefir-mac fn-watch [KEY]        → standalone Fn (or right-shift, right-option, right-command, right-control) down/up/cancel until stdin closes; requires Accessibility
+//   kefir-mac escape-watch          → "escape" at each Escape key-down (not its repeats) until stdin closes; the key still reaches the app in front; requires Accessibility
+//   kefir-mac held cmd,shift        → returns once one of those keys is let go (dictation's push to talk)
+//   kefir-mac call-watch MS [--pid N]... ID...
 //                                    → one JSON line every MS ms until stdin closes: the call app's meeting windows as
 //                                       accessibility trees {"t","app","windows":[{"title","id","tree"}]}, or {"t","error"};
 //                                       with --pid, only the app processes those mic processes belong to
@@ -69,7 +69,7 @@ func status() -> String {
   }
 }
 
-func needAccess() { if status() != "granted" { fail("Yogurt doesn't have access to Calendar yet. Allow it in System Settings → Privacy & Security → Calendars.") } }
+func needAccess() { if status() != "granted" { fail("Kefir doesn't have access to Calendar yet. Allow it in System Settings → Privacy & Security → Calendars.") } }
 
 func watchCalendar() {
   DispatchQueue.global().async {
@@ -931,5 +931,5 @@ case "call-watch":
 case "mic-devices":
   out(["devices": inputDevices()])
 default:
-  fail("usage: yogurt-mac display-notch | computer-name | calendar-status | calendar-auth | calendar-watch | calendars | events FROM TO | mic-apps | mic-watch | running-apps ID... | browser-title ID | permissions | media-auth | mic-auth | audio-auth | media-pause | media-resume ID... | mic-devices | ax-auth | dictation-deliver paste|copy|copy-only [restore] | dictation-sound start|done | fn-watch | escape-watch | held KEYS | call-watch MS [--pid N]... ID...")
+  fail("usage: kefir-mac display-notch | computer-name | calendar-status | calendar-auth | calendar-watch | calendars | events FROM TO | mic-apps | mic-watch | running-apps ID... | browser-title ID | permissions | media-auth | mic-auth | audio-auth | media-pause | media-resume ID... | mic-devices | ax-auth | dictation-deliver paste|copy|copy-only [restore] | dictation-sound start|done | fn-watch | escape-watch | held KEYS | call-watch MS [--pid N]... ID...")
 }

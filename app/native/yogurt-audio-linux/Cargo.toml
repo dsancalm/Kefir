@@ -1,7 +1,7 @@
 # Yogurt's recorder on Linux: the same command line, stdin and stdout as app/native/yogurt-audio (Swift, Mac),
 # recording through PulseAudio (PipeWire answers it too, through pipewire-pulse) into Ogg Opus files.
 [package]
-name = "yogurt-audio"
+name = "kefir-audio"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.90"
@@ -9,7 +9,7 @@ publish = false
 license = "MIT"
 
 [[bin]]
-name = "yogurt-audio"
+name = "kefir-audio"
 path = "src/main.rs"
 
 [dependencies]

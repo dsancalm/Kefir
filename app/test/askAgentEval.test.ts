@@ -14,17 +14,17 @@ import type { ContextChip } from '../src/shared/askContext'
 import type { Llm } from '../src/main/notes/enhance'
 
 // Opt-in only. This runner creates an in-memory fixture and never discovers an installed model or app profile.
-it.skipIf(process.env.YOGURT_ASK_EVAL !== '1' || !process.env.YOGURT_ASK_MODEL)('compares agent and one-shot answers on fictional meetings', async () => {
+it.skipIf(process.env.KEFIR_ASK_EVAL !== '1' || !process.env.KEFIR_ASK_MODEL)('compares agent and one-shot answers on fictional meetings', async () => {
   const engine = createLlm(), store = openStore(':memory:')
   const ids = seed(store), library = new Library(store.db), queue = createQueue({ recording: () => false, smallMac: false })
-  const embedder = createEmbedder({ engine, modelPath: () => process.env.YOGURT_ASK_EMBED_MODEL, id: 'eval', dims: 768 })
+  const embedder = createEmbedder({ engine, modelPath: () => process.env.KEFIR_ASK_EMBED_MODEL, id: 'eval', dims: 768 })
   const indexer = createIndexer({ store, library, embedder, queue })
   const toolFailures: number[] = [], executionFailures: number[] = [], ownershipFailures: number[] = []
   const totals = { agent: { exact: 0, facts: 0, requiredToolCases: 0, requiredToolPasses: 0, rounds: 0, seconds: 0, read: 0, written: 0 }, 'one-shot': { exact: 0, facts: 0, requiredToolCases: 0, requiredToolPasses: 0, rounds: 0, seconds: 0, read: 0, written: 0 } }
   try {
-    const loaded = await engine.load(process.env.YOGURT_ASK_MODEL!, 32768, 8192)
+    const loaded = await engine.load(process.env.KEFIR_ASK_MODEL!, 32768, 8192)
     await indexer.schedule()
-    console.log(JSON.stringify({ fixture: '40 questions over 14 fictional meetings', meaningSearch: !!process.env.YOGURT_ASK_EMBED_MODEL, contextSize: loaded.contextSize, cache: 'One loaded model reused across questions. Load and indexing time excluded.' }))
+    console.log(JSON.stringify({ fixture: '40 questions over 14 fictional meetings', meaningSearch: !!process.env.KEFIR_ASK_EMBED_MODEL, contextSize: loaded.contextSize, cache: 'One loaded model reused across questions. Load and indexing time excluded.' }))
     for (const [index, question] of cases.entries()) for (const mode of ['agent', 'one-shot'] as const) {
       let read = 0, written = 0, rounds = 0
       const reads: AgentReadTrace[] = []

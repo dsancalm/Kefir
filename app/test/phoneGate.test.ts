@@ -14,12 +14,12 @@ const paired: CompanionStatus = { paired: { name: 'Test iPhone', lastSeen: 1 }, 
 it.each(['darwin', 'win32', 'linux'] as const)('shows iPhone settings on %s only on Mac or with the override', platform => {
   const mac = platform === 'darwin'
   expect(phoneCompanionOn({}, platform)).toBe(mac)
-  expect(phoneCompanionOn({ YOGURT_PHONE: '0' }, platform)).toBe(mac)
-  expect(phoneCompanionOn({ YOGURT_PHONE: '1' }, platform)).toBe(true)
+  expect(phoneCompanionOn({ KEFIR_PHONE: '0' }, platform)).toBe(mac)
+  expect(phoneCompanionOn({ KEFIR_PHONE: '1' }, platform)).toBe(true)
   expect(companionWanted({}, false, platform)).toBe(mac)
   expect(companionWanted({}, true, platform)).toBe(false)
-  expect(companionWanted({ YOGURT_FAKE_COMPANION: '1' }, true, platform)).toBe(mac)
-  expect(companionWanted({ YOGURT_PHONE: '1', YOGURT_FAKE_COMPANION: '1' }, true, platform)).toBe(true)
+  expect(companionWanted({ KEFIR_FAKE_COMPANION: '1' }, true, platform)).toBe(mac)
+  expect(companionWanted({ KEFIR_PHONE: '1', KEFIR_FAKE_COMPANION: '1' }, true, platform)).toBe(true)
 })
 
 it('with the flag off Settings shows no Phone section, even for a paired phone', async () => {

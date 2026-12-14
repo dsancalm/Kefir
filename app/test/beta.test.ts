@@ -30,7 +30,7 @@ describe('Tell speakers apart, in Settings → Recording & notes', () => {
     expect(tellsSpeakersApart(loadSettings(file))).toBe(false)
     // notes but no settings file yet: still not new
     const dir2 = profile(), file2 = join(dir2, 'settings.json')
-    writeFileSync(join(dir2, 'yogurt.db'), '')
+    writeFileSync(join(dir2, 'kefir.db'), '')
     beginReminderOnboarding(file2)
     expect(tellsSpeakersApart(loadSettings(file2))).toBe(false)
     expect(tellsSpeakersApart({ tellSpeakersApart: true })).toBe(true)

@@ -12,7 +12,7 @@ const labelPosition = (button: Locator) => button.evaluate(el => {
 })
 
 async function launch(profile: string, env: Record<string, string> = {}) {
-  const app = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: profile, YOGURT_FAKE_LLM_MS: '1', ...env } })
+  const app = await electron.launch({ args: [main], env: { ...process.env, KEFIR_FAKE: '1', KEFIR_USER_DATA: profile, KEFIR_FAKE_LLM_MS: '1', ...env } })
   app.context().setDefaultTimeout(5000)
   const page = await app.firstWindow()
   await expect(page.getByTestId('home')).toBeVisible()
@@ -20,7 +20,7 @@ async function launch(profile: string, env: Record<string, string> = {}) {
 }
 
 test('Stop summarizing preserves a saved rewrite and the header label stays still on hover and focus', async () => {
-  const { app, page } = await launch(mkdtempSync(join(tmpdir(), 'yogurt-summary-stop-')), { YOGURT_FAKE_LLM_MS: '120' })
+  const { app, page } = await launch(mkdtempSync(join(tmpdir(), 'yogurt-summary-stop-')), { KEFIR_FAKE_LLM_MS: '120' })
   try {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     const id = await app.evaluate(async () => (await (globalThis as unknown as { __fake__: { chatMeetings(): Promise<string[]> } }).__fake__.chatMeetings())[0])
@@ -159,7 +159,7 @@ test('a finished note resumes after reopening, preserves original data, confirms
 
 test('the meeting status stops a summary and Resume cancels writing without losing the note', async () => {
   const profile = mkdtempSync(join(tmpdir(), 'yogurt-resume-writing-'))
-  const { app, page } = await launch(profile, { YOGURT_FAKE_LLM_MS: '120' })
+  const { app, page } = await launch(profile, { KEFIR_FAKE_LLM_MS: '120' })
   try {
     await page.locator('#workspace-actions').getByRole('button', { name: 'Record', exact: true }).click()
     const id = (await page.evaluate(() => window.yogurt.nav.current())).slice('/note/'.length)
@@ -216,7 +216,7 @@ test('the meeting status stops a summary and Resume cancels writing without losi
     await expect(page.getByTestId('note-transcript-toggle')).toHaveAttribute('aria-selected', 'true')
     await page.getByTestId('note-notes-tab').click()
     await page.getByRole('textbox', { name: 'My notes', exact: true }).fill('Second session decision, with the first session retained.')
-    await app.evaluate(() => { process.env.YOGURT_FAKE_LLM_MS = '1' })
+    await app.evaluate(() => { process.env.KEFIR_FAKE_LLM_MS = '1' })
     await page.waitForTimeout(800)
     await page.getByTestId('note-stop').click()
     await expect.poll(async () => (await page.evaluate((id) => window.yogurt.notes.get(id), id)).status, { timeout: 20_000 }).toBe('done')

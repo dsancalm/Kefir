@@ -13,7 +13,7 @@ export const UNIT = 'kefir.service'
 /** what to run: this Node with kefird's script, and the environment it needs (KEFIR_RESOURCES and the like) */
 export type Launch = { node: string; script: string; env: Record<string, string> }
 /** what the service passes on from this environment, so it runs with the same profile and helpers as by hand */
-export const SERVICE_ENV = ['KEFIR_RESOURCES', 'YOGURT_MODELS_DIR', 'YOGURT_USER_DATA', 'XDG_DATA_HOME']
+export const SERVICE_ENV = ['KEFIR_RESOURCES', 'KEFIR_MODELS_DIR', 'KEFIR_USER_DATA', 'XDG_DATA_HOME']
 export const serviceEnv = (env: NodeJS.ProcessEnv = process.env): Record<string, string> => Object.fromEntries(SERVICE_ENV.flatMap((k) => (env[k] ? [[k, env[k]!]] : [])))
 
 const xml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')

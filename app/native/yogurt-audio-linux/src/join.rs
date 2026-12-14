@@ -128,7 +128,7 @@ mod tests {
     use crate::ogg_opus::OpusWriter;
 
     fn dir() -> PathBuf {
-        let d = std::env::temp_dir().join(format!("yogurt-join-{}-{}", std::process::id(), crate::random_u32()));
+        let d = std::env::temp_dir().join(format!("kefir-join-{}-{}", std::process::id(), crate::random_u32()));
         fs::create_dir_all(&d).unwrap();
         d
     }

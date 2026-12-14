@@ -29,7 +29,7 @@ export function startDetection(d: { core: Core; profile: string; mode: () => Det
   useCallApps(isFake() ? 'darwin' : process.platform)
   if (isFake()) setHelper(fakeHelper, { remember: false })
   let micWatch: ReturnType<typeof createMicWatch> | undefined
-  // the Mac: one long-lived mic watch instead of a helper every few seconds (#143); Linux asks yogurt-system each time
+  // the Mac: one long-lived mic watch instead of a helper every few seconds (#143); Linux asks kefir-system each time
   const signals = createSignals({ helper: runHelper, events: async () => [],
     micApps: process.platform === 'darwin' && !isFake() ? () => {
       micWatch ??= createMicWatch({ start: spawnHelperWatch(helperPath, 'mic-watch'), poll: () => runHelper(['mic-apps']), recording: () => !!activeMeeting() })
@@ -63,7 +63,7 @@ export function startDetection(d: { core: Core; profile: string; mode: () => Det
     autoStop: (m) => { console.info(`DETECT call ended meeting=${m.id}`); d.core.stop(m.id, 'call-ended'); d.notify('Kefir', `The ${m.app ?? ''} call ended: recording stopped`) },
     autoStopOn: () => stopsWhenCallEnds(loadSettings(join(d.profile, 'settings.json'))),
     silentMs: () => { const m = activeMeeting(); return fakeSilentMs ?? (m ? liveSilentMs(m.id) : 0) },
-    graceMs: isFake() && process.env.YOGURT_FAKE_CALL_GONE_MS ? Number(process.env.YOGURT_FAKE_CALL_GONE_MS) : undefined,
+    graceMs: isFake() && process.env.KEFIR_FAKE_CALL_GONE_MS ? Number(process.env.KEFIR_FAKE_CALL_GONE_MS) : undefined,
   })
   let enabled = d.mode() !== 'off'
   watcher.setDetectionEnabled(enabled)
