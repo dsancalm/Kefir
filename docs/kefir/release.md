@@ -28,7 +28,8 @@ Run by hand (Actions → Kefir release → Run workflow) it only builds, and att
 kefir-<version>-<target>/
   bin/kefir              the command: runs app/out/kefir/kefir.js with node/bin/node (packages/release/kefir.sh)
   node/                  Node.js (the version and sha256 pinned in package.mjs) and its licence
-  app/out/kefir/         kefir, kefird and their workers (app/kefir.vite.config.ts)
+  app/out/kefir/         kefir, kefird and their workers (app/kefir.vite.config.ts), and LICENSES.txt for the npm
+                         packages bundled into them
   app/node_modules/      app/package.json's dependencies, with this system's prebuilt binaries only
   app/resources/         the helpers, the VAD model, the speed check's clip, the licences (Linux: the word list)
   kefir-release.json     version, target and commit
@@ -41,4 +42,4 @@ kefir-<version>-<target>/
 
 ## Installed
 
-`install.sh` puts a package in `~/.kefir/versions/<version>`, points the link `~/.kefir/current` at it and links `~/.local/bin/kefir` to `~/.kefir/current/bin/kefir`. `KEFIR_HOME`, `KEFIR_BIN_DIR` and `KEFIR_VERSION` (for a first install) change where and what. It checks the system first: macOS 14.4 on Apple silicon (also from a shell under Rosetta), or Linux x86_64 with glibc 2.39. `kefir update` adds the new version beside it, switches `current` in one step and keeps the version before. kefird's service (`kefir daemon install`) names the version's own files, so `kefir update` writes it again.
+`install.sh` puts a package in `~/.kefir/versions/<version>`, points the link `~/.kefir/current` at it and links `~/.local/bin/kefir` to `~/.kefir/current/bin/kefir`. `KEFIR_HOME`, `KEFIR_BIN_DIR` and `KEFIR_VERSION` (for a first install) change where and what. It checks the system first: macOS 14.4 on Apple silicon (also from a shell under Rosetta), or Linux x86_64 with glibc 2.39. `kefir update` adds the new version beside it, switches `current` in one step and keeps the version before. kefird's service (`kefir daemon install`) names the version's own files, so `kefir update` writes it again. To go back to the version before: `kefir daemon stop`, then `ln -sfn versions/<version> ~/.kefir/current`, then `kefir daemon install` if kefird runs as a service (or `kefir daemon start`).

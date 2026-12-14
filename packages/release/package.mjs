@@ -3,7 +3,8 @@
 //   kefir-<version>-<target>/
 //     bin/kefir                 the command (a shell script that runs app/out/kefir/kefir.js with node/bin/node)
 //     node/bin/node             Node.js NODE_VERSION, from nodejs.org, checked against its sha256
-//     app/out/kefir/            kefir, kefird and their workers, as app/kefir.vite.config.ts builds them
+//     app/out/kefir/            kefir, kefird and their workers, as app/kefir.vite.config.ts builds them, with
+//                               LICENSES.txt (the licences of the npm packages bundled into them)
 //     app/node_modules/         app/package.json's dependencies (what the build leaves outside), for this system only
 //     app/resources/            the helpers Kefir runs (on a Mac yogurt-audio and yogurt-mac rebuilt with Kefir's
 //                               Info.plist and signed ad hoc as io.github.dsancalm.kefir.*), the VAD model, licences
@@ -63,6 +64,9 @@ for (const f of readdirSync(built)) {
   if (!f.endsWith('.js') || f === 'smoke.js' || f.startsWith('e2e-')) continue
   cpSync(join(built, f), join(outKefir, f))
 }
+// the licences of the packages bundled into those files (THIRD_PARTY_NOTICES.md points to it)
+if (!existsSync(join(built, 'LICENSES.txt'))) fail('app/out/kefir/LICENSES.txt is missing: build again with kefir.vite.config.ts')
+cpSync(join(built, 'LICENSES.txt'), join(outKefir, 'LICENSES.txt'))
 // the built files are ES modules: the package.json above them says so
 writeFileSync(join(root, 'app', 'package.json'), `${JSON.stringify({ name: 'kefir', version, private: true, type: 'module' }, null, 2)}\n`)
 

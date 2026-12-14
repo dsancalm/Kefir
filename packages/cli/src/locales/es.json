@@ -98,7 +98,6 @@
   "Processing": "Procesando",
   "{app} call detected": "llamada de {app} detectada",
   "Call detection": "Detección de llamadas",
-  "Kefir {latest} is out (this is {current}): kefir update": "Ha salido Kefir {latest} (tienes la {current}): kefir update",
   "recording": "grabando",
   "processing": "procesando",
   "done": "lista",

@@ -102,5 +102,11 @@ case ":$PATH:" in
     say "$bindir is not in your PATH. Add it with:" "$bindir no está en tu PATH. Añádelo con:"
     printf "  echo 'export PATH=\"%s:\$PATH\"' >> %s && . %s\n" "$bindir" "$shell_rc" "$shell_rc" ;;
 esac
+# Linux: the recorders use the system's PulseAudio libraries (a PipeWire desktop has them); say which ones are missing
+if [ "$target" = linux-x64 ] && command -v ldd >/dev/null; then
+  missing=$(for h in yogurt-audio yogurt-system; do ldd "$home/current/app/resources/bin/$h" 2>/dev/null; done | awk '/not found/ { print $1 }' | sort -u | tr '\n' ' ')
+  [ -z "$missing" ] || say "Kefir can't record yet: this system lacks ${missing}(Debian/Ubuntu: sudo apt install libpulse0; Fedora: sudo dnf install pulseaudio-libs)" \
+    "Kefir aún no puede grabar: a este sistema le falta ${missing}(Debian/Ubuntu: sudo apt install libpulse0; Fedora: sudo dnf install pulseaudio-libs)"
+fi
 say "Next: kefir daemon start (or kefir daemon install to start it at login), then kefir doctor" \
   "Ahora: kefir daemon start (o kefir daemon install para que arranque al iniciar sesión) y después kefir doctor"

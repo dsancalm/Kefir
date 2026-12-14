@@ -3,7 +3,8 @@
 // standing in for the GitHub release) and updated with `kefir update` (from a local server standing in for GitHub's API),
 // as a person would. kefird runs from the package in fake mode. Run by Kefir CI on Linux and macOS, and by a release:
 //   node packages/release/package.mjs [--partial] && node packages/release/e2e.mjs
-// Nothing outside a temporary folder is touched (no service is installed). Exits 0 when every check passes.
+// On Linux kefird is also updated as a systemd user service, through a stand-in systemctl that runs the unit's ExecStart.
+// Nothing outside a temporary folder is touched (no real service is installed). Exits 0 when every check passes.
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { copyFileSync, cpSync, createReadStream, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -132,12 +133,76 @@ async function main() {
   const list = await json(['list'])
   check(list.some((m) => m.title === 'Update check'), 'the meeting recorded before the update is in kefir list')
   check((await kefir(['daemon', 'stop'])).code === 0, 'kefir daemon stop')
+  if (process.platform === 'linux') await asService(api)
+}
+
+/** a stand-in for `systemctl --user`: start and restart run the unit's ExecStart (node kefird.js) with its Environment=
+ * lines and nothing else of the caller's environment; restart fails while a file named $SVC_LOG.fail exists */
+const SYSTEMCTL = `#!/bin/sh
+echo "systemctl $*" >> "$SVC_LOG"
+unit="$XDG_CONFIG_HOME/systemd/user/kefir.service"
+if [ -f "$SVC_LOG.fail" ] && echo "$*" | grep -q restart; then echo "Failed to restart kefir.service: stand-in failure" >&2; exit 1; fi
+case "$*" in
+  *restart*|*" start "*)
+    [ -f "$unit" ] || exit 5
+    if [ -f "$SVC_PID" ]; then kill -TERM "$(cat "$SVC_PID")" 2>/dev/null; sleep 1; fi
+    exec_line=$(grep '^ExecStart=' "$unit" | sed 's/^ExecStart=//')
+    envs=$(grep '^Environment=' "$unit" | sed 's/^Environment=//; s/^"//; s/"$//')
+    set -- $exec_line
+    ( env -i HOME="$HOME" PATH=/usr/bin:/bin YOGURT_FAKE=1 KEFIR_NO_UPDATE_CHECK=1 KEFIR_LANGUAGES=en-US $envs "$1" "$2" >>"$SVC_LOG.out" 2>&1 & echo $! > "$SVC_PID" ) ;;
+  *"disable --now"*) [ -f "$SVC_PID" ] && kill -TERM "$(cat "$SVC_PID")" 2>/dev/null ;;
+esac
+exit 0
+`
+
+/** kefird as a service: kefir update installs the service again for the new version, with the service's own profile
+ * even from a shell set up otherwise; and when that fails, kefird still runs (by hand) and the user is told what to do */
+async function asService(api) {
+  const fakebin = join(work, 'fakebin'), svcHome = join(work, 'home'), cfg = join(work, 'cfg'), svcProfile = join(work, 'service-profile')
+  mkdirSync(fakebin)
+  mkdirSync(svcHome)
+  writeFileSync(join(fakebin, 'systemctl'), SYSTEMCTL, { mode: 0o755 })
+  const shell = { PATH: `${fakebin}:${process.env.PATH}`, HOME: svcHome, XDG_CONFIG_HOME: cfg, XDG_DATA_HOME: undefined, SVC_LOG: join(work, 'svc.log'), SVC_PID: join(work, 'svc.pid') }
+  const installer = { ...shell, YOGURT_USER_DATA: svcProfile }
+  const other = { ...shell, ...api, YOGURT_USER_DATA: undefined }
+  const unit = () => { try { return readFileSync(join(cfg, 'systemd', 'user', 'kefir.service'), 'utf8') } catch { return null } }
+  const runningOn = async () => {
+    for (let i = 0; i < 50; i++) {
+      const r = await kefir(['status', '--json'], installer)
+      if (r.code === 0) return JSON.parse(r.out).version
+      await new Promise((ok) => setTimeout(ok, 200))
+    }
+    return null
+  }
+  const older = async () => {
+    rmSync(join(home, 'current'))
+    symlinkSync(join('versions', OLD), join(home, 'current'))
+    const r = await kefir(['daemon', 'install'], installer)
+    check(r.code === 0 && unit()?.includes(`/versions/${OLD}/`) && await runningOn() === OLD, `kefird ${OLD} installed as a service on its own profile (${r.err.trim() || 'ok'})`)
+  }
+
+  await older()
+  let r = await kefir(['update'], other)
+  check(r.code === 0 && current() === join('versions', version), `kefir update installs ${version} with kefird as a service (${(r.out + r.err).trim().split('\n').join(' / ')})`)
+  check(Boolean(unit()?.includes(`/versions/${version}/`)) && !unit()?.includes(`/versions/${OLD}/`), 'the service now runs the new version\'s files')
+  check(await runningOn() === version, `the service's kefird is ${version}, on the service's profile`)
+  check(!existsSync(join(svcHome, '.local', 'share', 'kefir')), 'the shell\'s own profile was left alone')
+
+  // the service cannot be installed again: kefird runs by hand meanwhile, and the user is told to run kefir daemon install
+  await older()
+  writeFileSync(join(work, 'svc.log.fail'), '')
+  r = await kefir(['update'], other)
+  check(r.code === 1 && r.out.includes('could not be installed again as a service') && r.out.includes('kefir daemon install') && current() === join('versions', version), `when the service fails, kefir update says what to run and exits 1 (${r.out.trim().split('\n').pop()})`)
+  check(unit() === null && await runningOn() === version, `kefird ${version} still runs (by hand) on the service's profile`)
+  rmSync(join(work, 'svc.log.fail'))
+  check((await kefir(['daemon', 'stop'], installer)).code === 0, 'kefir daemon stop')
 }
 
 let code = 0
 try { await main() } catch (e) { console.error(e); code = 1 } finally {
   server.close()
   await sh(join(bin, 'kefir'), ['daemon', 'stop']).catch(() => {})
+  try { process.kill(Number(readFileSync(join(work, 'svc.pid'), 'utf8'))) } catch { /* no service kefird left */ }
   try { rmSync(work, { recursive: true, force: true }) } catch { /* a kefird still going leaves it */ }
 }
 if (failures.length) { console.error(`\n${failures.length} check(s) failed:\n  ${failures.join('\n  ')}`); code = 1 }

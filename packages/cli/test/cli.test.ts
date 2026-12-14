@@ -134,6 +134,9 @@ describe('commands', () => {
     expect(r.out).toMatch(/Parakeet TDT 0\.6B v3: CC-BY-4\.0\n\s+Parakeet TDT 0\.6B v3 by NVIDIA/)
     expect(r.out).toMatch(/TitaNet Large: CC-BY-4\.0\n\s+TitaNet Large by NVIDIA/)
     expect(r.out).toContain('Whisper large-v3-turbo: MIT')
+    // the catalog's credits are Yogurt's, but the program that downloads the converted weights here is Kefir
+    expect(r.out).toContain('Kefir downloads converted weights')
+    expect(r.out).not.toContain('Yogurt downloads')
   })
 })
 
@@ -227,6 +230,13 @@ describe('what people read', () => {
     expect(statusText({ ...status, models: { phase: 'downloading', fraction: 0.42 } })).toContain('downloading (42%)')
     useLanguage('es')
     expect(statusText({ ...status, recording: { id: 'abcdef123', title: 'Daily', startedAt: 0, app: 'Teams' } }, 65_000)).toMatch(/Grabando “Daily” desde las .+ \(1:05\) · Teams {2}\[abcdef12\]/)
+  })
+  it('status points to kefir update only where it can install the update: a copy installed with install.sh', () => {
+    const out = { ...status, update: { current: '0.1.0', latest: '0.2.0', available: true, url: null } }
+    expect(statusText(out, Date.now(), true)).toContain('Kefir 0.2.0 is out (this is 0.1.0): kefir update')
+    // a build from the repo: kefir update would only refuse, so status names the version and no command
+    expect(statusText(out)).toContain('Kefir 0.2.0 is out (this is 0.1.0)')
+    expect(statusText(out)).not.toContain('kefir update')
   })
   it('list shows the short id the other commands take', () => {
     expect(listText([shown.meeting])).toMatch(/^a101cae2 {2}.+12 min {2}done {8}Launch plan$/)

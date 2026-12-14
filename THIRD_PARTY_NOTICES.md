@@ -9,7 +9,7 @@ Kefir is based on Yogurt. Yogurt's code is MIT licensed, and what Kefir adds is 
   - Telling speakers apart: sherpa-onnx (Apache-2.0) and the ONNX Runtime inside its packages (MIT).
   - Audio recorders: libopus and the `ogg` crate (BSD-3-Clause).
   - Windows and Linux: the NVIDIA CUDA runtime inside node-llama-cpp's CUDA backends, and the web2 word list.
-- The app's JavaScript dependencies are listed in `LICENSES.txt`, generated at build time next to the renderer bundle (`out/renderer`) and the main-process bundle (`out/main`).
+- The app's JavaScript dependencies are listed in `LICENSES.txt`, generated at build time next to the renderer bundle (`out/renderer`) and the main-process bundle (`out/main`), and in Kefir next to `kefir` and `kefird` (`app/out/kefir/LICENSES.txt`, in the build and in each release package).
 
 ## Models
 

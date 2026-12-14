@@ -29,6 +29,9 @@ export default defineConfig({
     emptyOutDir: true,
     target: 'node24',
     minify: false,
+    // the packages bundled in (yauzl, yazl, zod and what they use) have their licences written next to the bundle,
+    // as electron.vite.config.ts does for the app
+    license: { fileName: 'LICENSES.txt' },
     rollupOptions: {
       input: {
         smoke: resolve(import.meta.dirname, 'src/kefir/smoke.ts'), kefird: resolve(import.meta.dirname, '../packages/daemon/src/main.ts'),

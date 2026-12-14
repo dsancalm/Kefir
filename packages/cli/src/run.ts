@@ -3,7 +3,7 @@
  * `--version` and `help`. Every command takes --json. Exit codes: 0 done, 1 error, 2 kefird is not running (or stopping).
  */
 import { execFile } from 'node:child_process'
-import { existsSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 import { parseArgs, promisify, type ParseArgsConfig } from 'node:util'
 import pkg from '../package.json'
@@ -75,9 +75,10 @@ const COMMANDS: Record<string, Command> = {
     options: { watch: { type: 'boolean' } },
     async run(c) {
       need(c, 0, 'kefir status [--watch]')
+      const installed = !!installation(packageRoot())
       if (!c.values.watch) {
         const s = await ask<Status>(c, 'status')
-        print(c, s, statusText(s))
+        print(c, s, statusText(s, Date.now(), installed))
         return 0
       }
       // until Ctrl+C: the screen redrawn each second, or one JSON line each second
@@ -86,7 +87,7 @@ const COMMANDS: Record<string, Command> = {
       while (!stopped) {
         const s = await ask<Status>(c, 'status')
         if (c.json) c.io.out(JSON.stringify(s))
-        else c.io.out(c.io.tty ? `\x1b[H\x1b[2J${statusText(s)}` : `${statusText(s)}\n`)
+        else c.io.out(c.io.tty ? `\x1b[H\x1b[2J${statusText(s, Date.now(), installed)}` : `${statusText(s, Date.now(), installed)}\n`)
         for (let i = 0; i < 10 && !stopped; i++) await sleep(100)
       }
       return 0
@@ -362,7 +363,8 @@ async function installUpdate(c: Ctx): Promise<number> {
   await recording()
   const say = (s: string) => { if (!c.json) c.io.err(s) }
   say(t('Downloading Kefir {version}...', { version: release.version }))
-  const downloads = join(here.home, '.download')
+  // a folder of its own, so another kefir update at the same time can't remove what this one downloads
+  const downloads = mkdtempSync(join(here.home, '.download-'))
   let dest: string
   try {
     const archive = await fetchPackage({ release, target: here.built.target, dir: downloads })
@@ -408,7 +410,8 @@ async function installUpdate(c: Ctx): Promise<number> {
 
 /** the models Kefir downloads, from the catalog in this build, with their licences (`kefir --version`) */
 export function modelNotices(): Array<{ name: string; license: string; attribution?: string }> {
-  const one = (m: { name: string; license: string; attribution?: string }) => ({ name: m.name, license: m.license, ...(m.attribution ? { attribution: m.attribution } : {}) })
+  // the catalog is Yogurt's, so its credits say "Yogurt downloads converted weights": Kefir downloads the same files
+  const one = (m: { name: string; license: string; attribution?: string }) => ({ name: m.name, license: m.license, ...(m.attribution ? { attribution: m.attribution.replace(/\bYogurt\b/g, 'Kefir') } : {}) })
   return [...catalog.models.map(one), ...catalog.asr.map(one), one(catalog.parakeet), one(catalog.voices), one(catalog.embedding)]
 }
 

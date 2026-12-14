@@ -70,7 +70,8 @@ export function processingText(p: { transcription: TranscriptionState | null; pe
   }
 }
 
-export function statusText(s: Status, now = Date.now()): string {
+/** `installed`: Kefir was installed with install.sh, so `kefir update` can install the newer version it mentions */
+export function statusText(s: Status, now = Date.now(), installed = false): string {
   const out = [`kefird ${s.version} · pid ${s.pid}${s.fake ? ` · ${t('fake mode')}` : ''}`]
   const r = s.recording
   out.push(r
@@ -81,7 +82,7 @@ export function statusText(s: Status, now = Date.now()): string {
   for (const p of s.processing) out.push(`${t('Processing')} ${quoted(p.title)} [${shortId(p.id)}]: ${processingText(p)}`)
   const offer = s.detect.offer && !s.detect.offer.started && s.detect.offer.app ? ` · ${t('{app} call detected', { app: s.detect.offer.app })}` : ''
   out.push(`${t('Call detection')}: ${s.detect.mode}${offer}`)
-  if (s.update.available && s.update.latest) out.push(t('Kefir {latest} is out (this is {current}): kefir update', { latest: s.update.latest, current: s.update.current }))
+  if (s.update.available && s.update.latest) out.push(`${t('Kefir {latest} is out (this is {current})', { latest: s.update.latest, current: s.update.current })}${installed ? ': kefir update' : ''}`)
   return out.join('\n')
 }
 
