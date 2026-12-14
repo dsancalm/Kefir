@@ -335,7 +335,7 @@ export function modelNotices(): Array<{ name: string; license: string; attributi
 
 function versionText(): string {
   const models = modelNotices().map((m) => `  ${m.name}: ${m.license === 'Gemma' ? t('Gemma Terms of Use') : m.license}${m.attribution ? `\n    ${m.attribution}` : ''}`)
-  return [`kefir ${VERSION}`, '', t('Kefir is MIT licensed with the Commons Clause; it is based on Yogurt (MIT).'), t('The models it downloads keep their own licences:'), ...models, '', t('Full credits: THIRD_PARTY_NOTICES.md')].join('\n')
+  return [`kefir ${VERSION}`, '', t("What Kefir adds is MIT licensed with the Commons Clause; Yogurt's code, which it is based on, stays MIT."), t('The models it downloads keep their own licences:'), ...models, '', t('Full credits: THIRD_PARTY_NOTICES.md')].join('\n')
 }
 
 export function helpText(): string {
