@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { listen, RpcError, type Handler } from '../../daemon/src/rpc'
 import { CONFIG_KEYS, setConfig, socketFile } from '../../daemon/src/config'
 import { lockFile } from '../../daemon/src/lock'
-import { stopDaemon } from '../src/daemonctl'
+import { startDaemon, stopDaemon } from '../src/daemonctl'
 import { exportText, listText, showText, statusText, type Shown, type Status } from '../src/format'
 import { cliLanguage, t, TABLES, useLanguage } from '../src/i18n'
 import { run } from '../src/run'
@@ -21,9 +21,9 @@ afterEach(async () => {
 })
 
 /** runs a command line against a profile; what it printed and its exit code */
-async function kefir(argv: string[], o: { profile?: string; lang?: string } = {}) {
+async function kefir(argv: string[], o: { profile?: string; lang?: string; timeoutMs?: number } = {}) {
   const out: string[] = [], err: string[] = []
-  const code = await run(argv, { io: { out: (s) => out.push(s), err: (s) => err.push(s), tty: false }, profile: o.profile ?? profile(), languages: [o.lang ?? 'en-US'] })
+  const code = await run(argv, { io: { out: (s) => out.push(s), err: (s) => err.push(s), tty: false }, profile: o.profile ?? profile(), languages: [o.lang ?? 'en-US'], timeoutMs: o.timeoutMs })
   return { code, out: out.join('\n'), err: err.join('\n') }
 }
 /** a stand-in kefird on the profile's socket, answering with these methods */
@@ -59,6 +59,11 @@ describe('exit codes: 0 done, 1 error, 2 kefird not running (the plan)', () => {
   it('2 while kefird is stopping (it answers only ping then): it is not there to do it', async () => {
     const p = await daemon({ status: () => { throw new RpcError('kefird is stopping', 1, { stopping: true }) } })
     expect((await kefir(['status'], { profile: p })).code).toBe(2)
+  })
+  it('2 when kefird is there but does not answer (hung): it is not available either', async () => {
+    const p = await daemon({ status: () => new Promise(() => {}) })
+    const r = await kefir(['status'], { profile: p, timeoutMs: 200, lang: 'es-ES' })
+    expect(r).toMatchObject({ code: 2, err: expect.stringContaining('kefir daemon stop') })
   })
   it('1 when kefird refuses, with its reason in the CLI language', async () => {
     const p = await daemon({ start: () => { throw new RpcError('Already recording', 1) } })
@@ -98,12 +103,19 @@ describe('commands', () => {
   it('takes a meeting by the start of its id, as list shows it, and refuses one that fits two', async () => {
     const asked: unknown[] = []
     const p = await daemon({
-      list: () => [meeting('a101cae2-0000-0000-0000-000000000000'), meeting('a1ffffff-0000-0000-0000-000000000000')],
+      list: () => [meeting('a101cae2-0000-0000-0000-000000000000'), meeting('a101ffff-0000-0000-0000-000000000000')],
       show: (q) => { asked.push(q.id); return shown },
     })
-    expect((await kefir(['show', 'a101'], { profile: p })).code).toBe(0)
+    expect((await kefir(['show', 'a101c'], { profile: p })).code).toBe(0)
     expect(asked).toEqual(['a101cae2-0000-0000-0000-000000000000'])
-    expect((await kefir(['show', 'a1'], { profile: p })).code).toBe(1)
+    expect((await kefir(['show', 'a101'], { profile: p })).code).toBe(1)
+  })
+  it('never picks a meeting from an empty or very short id, nor passes on one that fits none (rm cannot be undone)', async () => {
+    const deleted: unknown[] = []
+    const p = await daemon({ list: () => [meeting('a101cae2-0000-0000-0000-000000000000')], delete: (q) => { deleted.push(q.id); return { deleted: true } } })
+    for (const id of ['', 'a', 'a10']) expect((await kefir(['rm', id], { profile: p })).code).toBe(1)
+    expect(await kefir(['rm', 'ffff'], { profile: p })).toMatchObject({ code: 1, err: 'No such meeting' })
+    expect(deleted).toEqual([])
   })
   it('export writes the file whole, in the format asked', async () => {
     const p = await daemon({ show: () => shown, list: () => [shown.meeting] })
@@ -147,6 +159,17 @@ server.listen(${JSON.stringify(sock)}, () => console.log('ready'))
     expect(Date.now() - t0).toBeGreaterThanOrEqual(550)
     await exited
   })
+  it('starts kefird by hand when the service is there but cannot be started (no systemd user session)', async () => {
+    const p = profile(), sock = socketFile(p)
+    const script = join(p, 'kefird.mjs')
+    writeFileSync(script, `import { createServer } from 'node:net'
+createServer((s) => s.on('data', () => s.write(JSON.stringify({ jsonrpc: '2.0', id: 1, result: { pid: process.pid } }) + '\\n'))).listen(${JSON.stringify(sock)})
+setTimeout(() => process.exit(0), 5000)
+`)
+    const r = await startDaemon({ profile: p, script, service: () => { throw new Error('Failed to connect to bus') } })
+    expect(r).toMatchObject({ already: false, service: false })
+    process.kill(r.pid, 'SIGTERM')
+  })
   it('says it was not running when nothing answers', async () => {
     expect(await stopDaemon(profile())).toBe(false)
   })
@@ -162,7 +185,7 @@ describe('Spanish when the computer is in Spanish, English otherwise (the plan)'
   })
   it('has every text of the CLI in Spanish, with the same blanks', () => {
     const src = join(import.meta.dirname, '../src')
-    const texts = readdirSync(src).filter((f) => f.endsWith('.ts')).flatMap((f) => [...readFileSync(join(src, f), 'utf8').matchAll(/\bt\(\s*'((?:\\'|[^'])*)'/g)].map((m) => m[1].replace(/\\'/g, "'")))
+    const texts = readdirSync(src).filter((f) => f.endsWith('.ts')).flatMap((f) => [...readFileSync(join(src, f), 'utf8').matchAll(/\bt\(\s*(?:'((?:\\'|[^'])*)'|"([^"]*)")/g)].map((m) => m[1] !== undefined ? m[1].replace(/\\'/g, "'") : m[2]))
     expect(texts.length).toBeGreaterThan(80)
     const missing = texts.filter((x) => typeof TABLES.es[x] !== 'string')
     expect(missing).toEqual([])

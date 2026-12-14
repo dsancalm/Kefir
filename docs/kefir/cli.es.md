@@ -27,19 +27,19 @@ kefir show <id>
 | `kefir rm <id>` | Borra la reunión y su grabación. No se puede deshacer. |
 | `kefir devices` | Los micrófonos; `*` marca el elegido. |
 | `kefir config get [clave]` / `kefir config set <clave> <valor>` | `detect` (`off`, `notify`, `auto`), `mic` (un id de `kefir devices`, o `auto`), `spoken` (el idioma de las reuniones, como `es`, o `multi`), `speakers` (`on`, `off`). |
-| `kefir backup export <fichero.zip>` / `import <fichero.zip>` | Una copia de seguridad en el formato de Yogurt (antes hay que parar la grabación). |
-| `kefir daemon start\|stop\|status\|logs [-n 100]` | kefird en segundo plano. `start` usa el servicio si está instalado. `stop` vuelve cuando kefird ha guardado la grabación y ha terminado. |
-| `kefir daemon install\|uninstall` | kefird como servicio al iniciar sesión: launchd en macOS, `systemd --user` en Linux. |
-| `kefir update [--check]` | Pregunta a GitHub Releases si hay una versión nueva de Kefir. Instalarla desde aquí llega con las versiones publicadas (fase 5); hasta entonces da la página de la versión y sale con 1. |
+| `kefir backup export <fichero.zip>` / `import <fichero.zip>` | Una copia de seguridad en el formato de Yogurt (antes hay que parar la grabación). Es kefird quien lee y escribe el fichero: en un Mac, como servicio puede necesitar acceso a Escritorio, Documentos o Descargas; tu carpeta de inicio siempre funciona. |
+| `kefir daemon start\|stop\|status\|logs [-n 100]` | kefird en segundo plano. `start` usa el servicio si está instalado (y arranca kefird a mano si el servicio no se puede arrancar). `stop` vuelve cuando kefird ha guardado la grabación y ha terminado; a un kefird que no responde le envía `SIGTERM`. |
+| `kefir daemon install\|uninstall` | kefird como servicio al iniciar sesión: launchd en macOS, `systemd --user` en Linux. Una instalación que falla no deja nada a medias. |
+| `kefir update [--check]` | Pregunta a GitHub Releases si hay una versión nueva de Kefir. Instalarla desde aquí llega con las versiones publicadas (fase 5); hasta entonces, si hay una más nueva, da la página de esa versión y sale con 1. |
 | `kefir doctor` | Revisa Node, el perfil, kefird, los helpers, los permisos de micrófono y de audio de la llamada en macOS, los micrófonos y los modelos, y dice cómo arreglar lo que falle. |
 | `kefir --version` | La versión y la licencia de cada modelo que descarga Kefir. |
 
-`<id>` es el id de una reunión, o su principio tal como lo muestra `kefir list` si ninguna otra reunión empieza igual.
+`<id>` es el id de una reunión, o su principio tal como lo muestra `kefir list` (al menos 4 caracteres) si ninguna otra reunión empieza igual.
 
 ## Salida, idioma y códigos de salida
 
 - Todos los comandos aceptan `--json`: la respuesta en JSON por stdout; un error como `{"error":{"message","code"}}` por stderr.
-- Los mensajes salen en castellano si el equipo está en español (la lista de idiomas del Mac, o `LANG` en Linux) y en inglés en otro caso. Los ficheros exportados usan los encabezados en castellano o inglés de Yogurt.
-- Códigos de salida: `0` bien, `1` error (un rechazo como «Ya se está grabando», una línea de comandos incorrecta), `2` kefird no está en marcha o se está parando.
+- Los mensajes salen en castellano si el equipo está en español (la lista de idiomas del Mac; en Linux `LC_ALL`, `LC_MESSAGES` o `LANG`) y en inglés en otro caso. Los ficheros exportados usan los encabezados en castellano o inglés de Yogurt.
+- Códigos de salida: `0` bien, `1` error (un rechazo como «Ya se está grabando», una línea de comandos incorrecta), `2` kefird no está en marcha, se está parando o no responde a tiempo (30 s).
 
 `node app/out/kefir/e2e-cli.js` ejecuta la prueba de principio a fin que pasa la CI de Kefir: la CLI maneja un kefird real en modo simulado.

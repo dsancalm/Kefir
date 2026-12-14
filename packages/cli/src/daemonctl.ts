@@ -6,7 +6,7 @@
 import { spawn } from 'node:child_process'
 import { closeSync, mkdirSync, openSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { call, DaemonError, NoDaemonError } from '../../daemon/src/client'
+import { call, DaemonError, DaemonTimeoutError, NoDaemonError } from '../../daemon/src/client'
 import { lockFile } from '../../daemon/src/lock'
 import { answers } from '../../daemon/src/rpc'
 import { startService } from '../../daemon/src/service'
@@ -18,6 +18,8 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 /** kefird refused because it is on its way out (it still answers ping while it saves the recording) */
 export const isStopping = (e: unknown) => e instanceof DaemonError && (e.data as { stopping?: unknown } | undefined)?.stopping === true
 const alive = (pid: number) => { try { process.kill(pid, 0); return true } catch (e) { return (e as NodeJS.ErrnoException).code === 'EPERM' } }
+/** what kefird writes before its own log is open (a crash at start), as under launchd */
+export const outLog = (profile: string) => join(profile, 'logs', 'kefird.out.log')
 const lockPid = (profile: string) => { try { return Number(readFileSync(lockFile(profile), 'utf8').trim()) } catch { return NaN } }
 
 /** kefird's status, or null when nothing answers; throws while it stops */
@@ -56,13 +58,16 @@ export async function startDaemon(o: { profile: string; script: string; env?: No
       await gone(o.profile, lockPid(o.profile), STOP_WAIT_MS)
     }
   }
-  const service = (o.service ?? startService)()
+  // a service that can't be started (no systemd user session over SSH, say) leaves kefird to be started by hand
+  let service = false
+  try { service = (o.service ?? startService)() } catch { /* by hand, below */ }
   let exited: number | null | undefined
   if (!service) {
     const logs = join(o.profile, 'logs')
     mkdirSync(logs, { recursive: true })
-    const out = openSync(join(logs, 'kefird.out.log'), 'a')
-    const child = spawn(process.execPath, [o.script], { detached: true, stdio: ['ignore', out, out], env: { ...(o.env ?? process.env), KEFIR_LOG_STDOUT: '0' } })
+    const out = openSync(outLog(o.profile), 'a')
+    // started in the profile, so it never holds on to the folder the CLI was run from (a drive to unmount)
+    const child = spawn(process.execPath, [o.script], { detached: true, cwd: o.profile, stdio: ['ignore', out, out], env: { ...(o.env ?? process.env), KEFIR_LOG_STDOUT: '0' } })
     closeSync(out)
     child.on('exit', (code) => { exited = code })
     child.unref()
@@ -73,7 +78,8 @@ export async function startDaemon(o: { profile: string; script: string; env?: No
       const s = await status(o.profile)
       if (s) return { already: exited === 0, pid: s.pid, service }
     } catch (e) { if (!isStopping(e)) throw e }
-    if (exited !== undefined && exited !== 0) throw new Error(t('kefird exited with {code}; its log says why: {file}', { code: String(exited), file: logFile(o.profile) }))
+    // it went before its log was open: what it said is in kefird.out.log
+    if (exited !== undefined && exited !== 0) throw new Error(t('kefird exited with {code}; its log says why: {file}', { code: String(exited), file: outLog(o.profile) }))
     if (Date.now() > end) throw new Error(t('kefird did not start in {seconds} s; its log says why: {file}', { seconds: 60, file: logFile(o.profile) }))
     await sleep(200)
   }
@@ -84,8 +90,10 @@ export async function stopDaemon(profile: string): Promise<boolean> {
   const pid = lockPid(profile)
   try { await call(socketFile(profile), 'shutdown', undefined, { timeoutMs: 10_000 }) } catch (e) {
     if (e instanceof NoDaemonError) return false
+    // a kefird that does not answer gets SIGTERM, which stops it as cleanly as shutdown does
+    if (e instanceof DaemonTimeoutError && Number.isInteger(pid) && pid > 0 && alive(pid)) process.kill(pid, 'SIGTERM')
     // already stopping: wait for it all the same
-    if (!isStopping(e)) throw e
+    else if (!isStopping(e)) throw e
   }
   await gone(profile, pid, STOP_WAIT_MS)
   return true

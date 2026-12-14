@@ -2,7 +2,7 @@
  * kefir, Kefir's command line: every command talks to kefird over its socket (packages/daemon), except `daemon logs`,
  * `--version` and `help`. Every command takes --json. Exit codes: 0 done, 1 error, 2 kefird is not running (or stopping).
  */
-import { readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
+import { readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { parseArgs, type ParseArgsConfig } from 'node:util'
 import pkg from '../package.json'
@@ -11,7 +11,7 @@ import { userDataDir } from '../../../app/src/main/paths'
 import { SETTINGS_URL, type Access } from '../../../app/src/main/permissions'
 import type { Meeting } from '../../../app/src/main/store'
 import type { MicsView } from '../../../app/src/shared/types'
-import { call, DaemonError, NoDaemonError } from '../../daemon/src/client'
+import { call, DaemonError, DaemonTimeoutError, NoDaemonError } from '../../daemon/src/client'
 import { logFile, socketFile, systemLanguages } from '../../daemon/src/config'
 import { install, installedService, serviceEnv, uninstall } from '../../daemon/src/service'
 import { isStopping, startDaemon, status, stopDaemon } from './daemonctl'
@@ -24,7 +24,7 @@ export const VERSION: string = pkg.version
 export class UsageError extends Error {}
 
 export type Io = { out(s: string): void; err(s: string): void; tty: boolean }
-type Ctx = { args: string[]; values: Record<string, string | boolean | undefined>; json: boolean; profile: string; sock: string; io: Io }
+type Ctx = { args: string[]; values: Record<string, string | boolean | undefined>; json: boolean; profile: string; sock: string; io: Io; timeoutMs?: number }
 type Command = { options?: ParseArgsConfig['options']; run(c: Ctx): Promise<number> }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
@@ -33,15 +33,18 @@ const print = (c: Ctx, data: unknown, text: string | null) => {
   else if (text) c.io.out(text)
 }
 const need = (c: Ctx, n: number, usage: string) => { if (c.args.length !== n) throw new UsageError(t('Usage: {usage}', { usage })) }
-const ask = <T>(c: Ctx, method: string, params?: Record<string, unknown>, timeoutMs?: number) => call<T>(c.sock, method, params, timeoutMs ? { timeoutMs } : {})
+const ask = <T>(c: Ctx, method: string, params?: Record<string, unknown>, timeoutMs?: number) => call<T>(c.sock, method, params, { timeoutMs: timeoutMs ?? c.timeoutMs ?? 30_000 })
 const quoted = (s: string) => `“${s}”`
 
 /** a meeting by its id, or by the start of it as `list` shows it (when only one meeting starts that way) */
 async function meetingId(c: Ctx, given: string): Promise<string> {
   if (given.length >= 36) return given
+  // an empty or very short id (an empty variable in a script) must never pick a meeting: `rm` cannot be undone
+  if (given.length < 4) throw new UsageError(t('Give at least 4 characters of the id, as kefir list shows it'))
   const hits = (await ask<Meeting[]>(c, 'list', { limit: 1000 })).filter((m) => m.id.startsWith(given))
   if (hits.length > 1) throw new UsageError(t('More than one meeting starts with {id}; give more of it', { id: given }))
-  return hits[0]?.id ?? given
+  if (!hits.length) throw new Error(t('No such meeting'))
+  return hits[0].id
 }
 
 /** kefird is not running: said once, with what to do */
@@ -127,10 +130,9 @@ const COMMANDS: Record<string, Command> = {
         else c.io.out(text.trimEnd())
         return 0
       }
-      const path = resolve(file)
+      const path = resolve(file), tmp = `${path}.${process.pid}.kefir-tmp`
       // written whole and renamed into place: a failed write never leaves half a file where an older export was
-      writeFileSync(`${path}.kefir-tmp`, text)
-      renameSync(`${path}.kefir-tmp`, path)
+      try { writeFileSync(tmp, text); renameSync(tmp, path) } catch (e) { rmSync(tmp, { force: true }); throw e }
       const note = pendingNote(s.meeting)
       if (note && !c.json) c.io.err(note)
       print(c, { id: s.meeting.id, format, path }, t('Exported to {path}', { path }))
@@ -227,8 +229,14 @@ const COMMANDS: Record<string, Command> = {
         }
         case 'install': {
           // one started by hand gives way to the service's
-          if (await stopDaemon(c.profile) && !c.json) c.io.err(t('kefird stopped'))
-          const file = install({ node: process.execPath, script, env: serviceEnv() }, { logDir: join(c.profile, 'logs') })
+          const wasRunning = await stopDaemon(c.profile)
+          let file: string
+          try { file = install({ node: process.execPath, script, env: serviceEnv() }, { logDir: join(c.profile, 'logs') }) } catch (e) {
+            // nothing half done: no service file left for `daemon start` to trip on, and kefird back as it was
+            try { uninstall() } catch { /* uninstall removes the file even when launchctl or systemctl fail */ }
+            if (wasRunning) await startDaemon({ profile: c.profile, script, service: () => false })
+            throw new Error(t('Could not install the service: {error}', { error: (e as Error).message.trim().split('\n').pop() ?? '' }))
+          }
           const r = await startDaemon({ profile: c.profile, script, service: () => true })
           print(c, { file, pid: r.pid }, t('kefird is installed as a service ({file}) and running (pid {pid})', { file, pid: String(r.pid) }))
           return 0
@@ -312,6 +320,7 @@ async function doctor(c: Ctx): Promise<{ checks: Check[]; running: boolean }> {
     detail: m.phase === 'idle' ? t('not downloaded yet; they download at the first recording') : m.phase === 'error' ? m.message ?? '?' : m.phase === 'downloading' ? t('downloading ({percent})', { percent: percent(m.fraction) }) : m.phase,
     ...(m.phase === 'error' ? { fix: t('They are tried again by themselves, and at the next kefir start. Check the network and the free disk space') } : {}) })
   if (s.voices.phase === 'failed') checks.push({ ok: 'warn', what: t('Voice model'), detail: t('the download failed; it is tried again by itself') })
+  checks.push({ ok: true, what: 'Socket', detail: c.sock })
   checks.push({ ok: true, what: t('Log'), detail: logFile(c.profile) })
   return { checks, running: true }
 }
@@ -332,13 +341,13 @@ export function helpText(): string {
     ['start [--title "Daily"] [--mic <id>]', t('start recording')],
     ['stop', t('stop; the transcript and notes are written next')],
     ['status [--watch]', t('what kefird is doing, with downloads and meetings being processed')],
-    ['list [--limit 20] [--search "budget"]', t('the meetings, newest first')],
+    [t('list [--limit 20] [--search "budget"]'), t('the meetings, newest first')],
     ['show <id> [--notes|--transcript]', t('a meeting with its notes and transcript')],
-    ['export <id> --format md|json|txt [-o file]', t('a meeting to a file, or to the screen')],
+    [t('export <id> --format md|json|txt [-o file]'), t('a meeting to a file, or to the screen')],
     ['rm <id>', t('delete a meeting and its recording')],
     ['devices', t('the microphones')],
-    ['config get|set <key> [value]', t('detect off|notify|auto, mic <id>|auto, spoken <language>, speakers on|off')],
-    ['backup export|import <file.zip>', t("a backup in Yogurt's format")],
+    [t('config get|set <key> [value]'), t('detect off|notify|auto, mic <id>|auto, spoken <language>, speakers on|off')],
+    [t('backup export|import <file.zip>'), t("a backup in Yogurt's format")],
     ['daemon start|stop|status|logs', t('kefird, the background service')],
     ['daemon install|uninstall', t('kefird at login (launchd on macOS, systemd --user on Linux)')],
     ['update [--check]', t('a newer Kefir')],
@@ -357,7 +366,7 @@ export function helpText(): string {
 const realIo: Io = { out: (s) => process.stdout.write(s.endsWith('\n') ? s : `${s}\n`), err: (s) => process.stderr.write(`${s}\n`), tty: !!process.stdout.isTTY }
 
 /** runs one command line; returns the exit code */
-export async function run(argv: string[], o: { io?: Io; profile?: string; languages?: string[] } = {}): Promise<number> {
+export async function run(argv: string[], o: { io?: Io; profile?: string; languages?: string[]; timeoutMs?: number } = {}): Promise<number> {
   const io = o.io ?? realIo
   useLanguage(cliLanguage(o.languages ?? systemLanguages()))
   const json = argv.includes('--json')
@@ -383,12 +392,13 @@ export async function run(argv: string[], o: { io?: Io; profile?: string; langua
       parsed = parseArgs({ args: rest, options: { ...command.options, json: { type: 'boolean' } }, allowPositionals: true, strict: true }) as typeof parsed
     } catch (e) { throw new UsageError((e as Error).message) }
     const profile = o.profile ?? userDataDir()
-    return await command.run({ args: parsed.positionals, values: parsed.values, json, profile, sock: socketFile(profile), io })
+    return await command.run({ args: parsed.positionals, values: parsed.values, json, profile, sock: socketFile(profile), io, timeoutMs: o.timeoutMs })
   } catch (e) {
     if (e instanceof NoDaemonError) return fail(2, notRunning())
+    if (e instanceof DaemonTimeoutError) return fail(2, t('kefird did not answer in time. If it stays like this, stop it with kefir daemon stop and start it again'))
     if (isStopping(e)) return fail(2, t('kefird is stopping. Try again once it has stopped (kefir daemon status)'))
     if (e instanceof DaemonError) return fail(1, t(e.message))
     if (e instanceof UsageError) return fail(1, e.message)
-    return fail(1, e instanceof Error ? e.message : String(e))
+    return fail(1, e instanceof Error ? t(e.message) : String(e))
   }
 }

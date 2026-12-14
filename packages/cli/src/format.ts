@@ -53,7 +53,7 @@ function voicesText(v: VoiceModelState): string {
     case 'off': return t('off')
     case 'waiting': return t('waiting for the other models')
     case 'downloading': return t('downloading ({percent})', { percent: percent(v.fraction) })
-    case 'ready': return t('Ready')
+    case 'ready': return t('available')
     case 'failed': return t('the download failed; it is tried again by itself')
   }
 }
