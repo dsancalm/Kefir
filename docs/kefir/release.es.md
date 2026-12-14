@@ -22,7 +22,7 @@ Los nombres no cambian nunca, así que `releases/latest/download/<fichero>` siem
 
 Una versión con guion, como `0.2.0-beta.1`, es una prerelease: el borrador se marca como tal (al publicarlo, comprueba que sigue marcada la casilla «Set as a pre-release»; aún no está comprobado que publicar la conserve) y GitHub nunca hace «latest» a una prerelease, así que nadie la recibe con `install.sh` ni con `kefir update`. Se instala por su nombre: `kefir update --to 0.2.0-beta.1` sobre un Kefir instalado, o `KEFIR_VERSION=0.2.0-beta.1` con `install.sh`; sus notas lo explican. Una prerelease va antes que su versión final (`0.2.0-beta.1` < `0.2.0`), así que `kefir update` ofrece la `0.2.0` a quien tenga la beta cuando salga.
 
-Ejecutado a mano (Actions → Kefir release → Run workflow) solo compila y adjunta los paquetes a la ejecución. El `release.yml` de Yogurt también arranca con las etiquetas `v*`, así que tiene que seguir desactivado ([upstream.es.md](upstream.es.md)).
+Ejecutado a mano (Actions → Kefir release → Run workflow) solo compila y adjunta los paquetes a la ejecución. Sin git a mano (desde el móvil, por ejemplo), el paso 2 también se puede hacer ahí: ejecútalo en `main` con **release** marcado y etiqueta ese commit como `v<versión>` (la versión de `packages/cli/package.json`) y crea el borrador como en el paso 3. El `release.yml` de Yogurt también arranca con las etiquetas `v*`, así que tiene que seguir desactivado ([upstream.es.md](upstream.es.md)).
 
 ## Qué lleva un paquete
 
