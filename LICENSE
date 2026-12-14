@@ -2,16 +2,20 @@ Kefir is a derivative of Yogurt (https://github.com/FrigadeHQ/yogurt) by Frigade
 which is licensed under the MIT License. Each part of this repository keeps the
 licence of whoever wrote it:
 
-- Yogurt's code, as Frigade wrote it, is under the MIT License below only, here as
-  upstream. That is every file not listed in the next point, and every line of
-  Yogurt's files that Kefir did not change.
+- Yogurt's code is under the MIT License below only, as in Yogurt's repository:
+  every file and line that comes from Yogurt's repository, including what later
+  merges of Yogurt bring in.
 
 - What Kefir adds is under the MIT License below together with the Commons Clause
-  License Condition v1.0. That is the folders packages/cli, packages/daemon,
+  License Condition v1.0: what the commits in this repository that are not in
+  Yogurt's history add or change (in a merge of Yogurt, only Kefir's own conflict
+  resolutions). Today that is the folders packages/cli, packages/daemon,
   app/src/kefir and docs/kefir; the files app/kefir.vite.config.ts,
-  app/src/main/resources.ts, app/test/kefirCore.test.ts and
-  .github/workflows/kefir-ci.yml; and Kefir's own changes to Yogurt's files (the
-  commits in this repository that are not in Yogurt's).
+  app/src/main/resources.ts, app/test/kefirCore.test.ts, .gitattributes and
+  .github/workflows/kefir-ci.yml; and Kefir's edits to Yogurt's files.
+
+Third-party material in this repository keeps its own licence (see
+THIRD_PARTY_NOTICES.md).
 
 ---
 
