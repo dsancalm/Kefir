@@ -3,7 +3,9 @@
 # installs and updates it end to end (packages/release/e2e.mjs), and makes a DRAFT GitHub release with both packages,
 # SHA256SUMS and install.sh. Nothing is public until the draft is published by hand on GitHub: install.sh and
 # kefir update read releases/latest, which never sees drafts.
-# Run by hand (Actions → Kefir release → Run workflow) it only builds: the packages are attached to the run. A pull
+# Run by hand (Actions → Kefir release → Run workflow) it only builds: the packages are attached to the run. Run by hand
+# on main with "release" ticked, it also tags that commit v<version> and makes the draft, as a pushed tag does (for
+# when there is no git at hand, such as from a phone). A tag pushed with GITHUB_TOKEN starts no new run. A pull
 # request that changes the packaging (packages/release, this file, the helpers' build) builds them too, so a release
 # tag never meets a packaging that has not run.
 # Yogurt's release.yml starts on v* tags too: it must stay disabled in this repository's Actions (docs/kefir/upstream.md).
@@ -13,6 +15,11 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      release:
+        description: 'Also tag v<version> on this commit and make the draft release (main only)'
+        type: boolean
+        default: false
   pull_request:
     paths:
       - 'packages/release/**'
@@ -109,7 +116,7 @@ jobs:
 
   release:
     name: draft release
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.release && github.ref == 'refs/heads/main')
     needs: build
     runs-on: ubuntu-24.04
     permissions:
@@ -120,6 +127,16 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      - name: The tag (run by hand)
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            tag=v$(node -p "require('./packages/cli/package.json').version")
+            git tag "$tag" "$GITHUB_SHA"
+            git push origin "refs/tags/$tag"
+          else
+            tag=$GITHUB_REF_NAME
+          fi
+          echo "TAG=$tag" >> "$GITHUB_ENV"
       - name: Draft release with the packages, SHA256SUMS and install.sh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -129,14 +146,14 @@ jobs:
           sha256sum kefir-darwin-arm64.tar.gz kefir-linux-x64.tar.gz > SHA256SUMS
           cp ../packages/release/install.sh install.sh
           cat SHA256SUMS
-          v=${GITHUB_REF_NAME#v}
+          v=${TAG#v}
           # a version with a hyphen (0.2.0-beta.1) is a pre-release: GitHub never makes it the latest, so install.sh and
           # kefir update leave it alone unless asked for by name
           case "$v" in
             *-*) pre=--prerelease
-              notes="A pre-release. Over an installed Kefir: kefir update --to $v (and kefir update --to <release> to go back). New install: curl -fsSL https://github.com/${{ github.repository }}/releases/download/$GITHUB_REF_NAME/install.sh | KEFIR_VERSION=$v sh" ;;
+              notes="A pre-release. Over an installed Kefir: kefir update --to $v (and kefir update --to <release> to go back). New install: curl -fsSL https://github.com/${{ github.repository }}/releases/download/$TAG/install.sh | KEFIR_VERSION=$v sh" ;;
             *) pre=
               notes="Install or update: see the README (curl -fsSL https://github.com/${{ github.repository }}/releases/latest/download/install.sh | sh, then kefir update for later versions)." ;;
           esac
-          gh release create "$GITHUB_REF_NAME" --draft $pre --verify-tag --title "Kefir $v" --notes "$notes" \
+          gh release create "$TAG" --draft $pre --verify-tag --title "Kefir $v" --notes "$notes" \
             kefir-darwin-arm64.tar.gz kefir-linux-x64.tar.gz SHA256SUMS install.sh

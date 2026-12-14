@@ -22,7 +22,7 @@ The names never change, so `releases/latest/download/<file>` always gives the ne
 
 A version with a hyphen, such as `0.2.0-beta.1`, is a pre-release: the draft is marked as one (check that "Set as a pre-release" is still ticked when publishing it; whether publishing keeps it is not yet checked), and GitHub never makes a pre-release the latest, so nobody gets it by `install.sh` or `kefir update`. It is installed by name: `kefir update --to 0.2.0-beta.1` over an installed Kefir, or `KEFIR_VERSION=0.2.0-beta.1` for `install.sh`; its notes say so. A pre-release comes before its release (`0.2.0-beta.1` < `0.2.0`), so `kefir update` offers `0.2.0` to a beta's users once it is out.
 
-Run by hand (Actions → Kefir release → Run workflow) it only builds, and attaches the packages to the run. Yogurt's own `release.yml` also starts on `v*` tags, so it must stay disabled ([upstream.md](upstream.md)).
+Run by hand (Actions → Kefir release → Run workflow) it only builds, and attaches the packages to the run. Without git at hand (from a phone, say), step 2 can be done there too: run it on `main` with **release** ticked, and it tags that commit `v<version>` (the version in `packages/cli/package.json`) and makes the draft as in step 3. Yogurt's own `release.yml` also starts on `v*` tags, so it must stay disabled ([upstream.md](upstream.md)).
 
 ## What is in a package
 
