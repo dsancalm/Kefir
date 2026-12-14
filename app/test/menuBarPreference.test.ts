@@ -37,7 +37,7 @@ it.each(['win32', 'linux'])('%s tray defaults on, persists changes and rejects n
 
 
 it('keeps recordings by default and persists only a valid retention preference', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'yogurt-audio-pref-')); dirs.push(dir)
+  const dir = mkdtempSync(join(tmpdir(), 'kefir-audio-pref-')); dirs.push(dir)
   const file = join(dir, 'settings.json')
   const deps = { setShowNextMeeting: vi.fn(), file, permissions: {} as Parameters<typeof hookPreferences>[0]['permissions'], ask: false, setLogin: vi.fn(), loginOn: () => false, macName: () => '', relaunch: () => false, setTrayVisible: vi.fn(), setDockVisible: vi.fn() }
   hookPreferences(deps)

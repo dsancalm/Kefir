@@ -202,7 +202,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "yogurt-audio"
+name = "kefir-audio"
 version = "0.1.0"
 dependencies = [
  "audiopus_sys",

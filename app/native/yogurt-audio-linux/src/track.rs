@@ -164,7 +164,7 @@ mod tests {
         (t, sent)
     }
     fn dir() -> PathBuf {
-        let d = std::env::temp_dir().join(format!("yogurt-track-{}-{}", std::process::id(), crate::random_u32()));
+        let d = std::env::temp_dir().join(format!("kefir-track-{}-{}", std::process::id(), crate::random_u32()));
         std::fs::create_dir_all(&d).unwrap();
         d
     }

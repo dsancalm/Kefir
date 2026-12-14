@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { readWav, wavOf } from '../src/main/fakeCapture'
 
 // Local fixture-only check: compile the changed helper to a separate path. Never opens a microphone.
-const helper = process.env.YOGURT_AUDIO_TEST_BIN
+const helper = process.env.KEFIR_AUDIO_TEST_BIN
 const dirs: string[] = []
 afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })))
 const folder = () => { const dir = mkdtempSync(join(tmpdir(), 'yogurt-native-append-')); dirs.push(dir); return dir }

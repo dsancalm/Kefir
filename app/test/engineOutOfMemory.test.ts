@@ -64,7 +64,7 @@ describe('the notes engine when the card runs out of memory (#165)', () => {
     expect(saved).toEqual([{ model: 'gemma-4-e4b.gguf', layers: 21 }])
     // the card stays on: only fewer layers
     const second = await load(e, 21)
-    expect(second.env?.YOGURT_ENGINE_GPU).toBeUndefined()
+    expect(second.env?.KEFIR_ENGINE_GPU).toBeUndefined()
     expect(second.last('load').gpuLayers).toBe(21)
   })
 

@@ -8,7 +8,7 @@ import { join } from 'node:path'
 const main = join(import.meta.dirname, '../out/main/index.js')
 const platforms = process.platform === 'darwin' ? ['win32', 'linux'] : [process.platform]
 const launch = async (platform: string, env: Record<string, string> = {}) => {
-  const app = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_FAKE_PLATFORM: platform, YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-e2e-')), ...env } })
+  const app = await electron.launch({ args: [main], env: { ...process.env, KEFIR_FAKE: '1', KEFIR_FAKE_PLATFORM: platform, KEFIR_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-e2e-')), ...env } })
   const page = await app.firstWindow()
   await expect(page.getByTestId('home')).toBeVisible({ timeout: 15_000 })
   return { app, page }
@@ -61,7 +61,7 @@ for (const platform of platforms) {
   })
 
   test(`@everywhere on ${platform}: a meeting finished before the notes model is in says how far its download is, then gets notes`, async () => {
-    const { app, page } = await launch(platform, { YOGURT_FAKE_NOTES_MODEL_MS: '16000' })
+    const { app, page } = await launch(platform, { KEFIR_FAKE_NOTES_MODEL_MS: '16000' })
     try {
       const id = await record(page)
       await expect.poll(async () => (await page.evaluate((id) => window.yogurt.transcript.get(id), id)).length, { timeout: 30_000 }).toBeGreaterThanOrEqual(1)
@@ -96,7 +96,7 @@ for (const platform of platforms) {
 }
 
 test('a Mac waiting for the notes model says it is still downloading, and how far', async () => {
-  const app = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-e2e-')), YOGURT_FAKE_NOTES_MODEL_MS: '16000' } })
+  const app = await electron.launch({ args: [main], env: { ...process.env, KEFIR_FAKE: '1', KEFIR_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-e2e-')), KEFIR_FAKE_NOTES_MODEL_MS: '16000' } })
   try {
     const page = await app.firstWindow()
     await expect(page.getByTestId('home')).toBeVisible({ timeout: 15_000 })

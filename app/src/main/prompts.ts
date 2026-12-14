@@ -9,7 +9,7 @@ import { t } from '../shared/i18n'
 import { floatingType, floatOverFullScreen } from './float'
 import { activeMeeting, onMeetingStop } from './meeting'
 
-const BACKGROUND = process.env.YOGURT_BACKGROUND === '1'
+const BACKGROUND = process.env.KEFIR_BACKGROUND === '1'
 const ACTIONS: readonly string[] = ['join-record', 'take-notes', 'close', 'stop', 'keep-going'] satisfies PromptAction[]
 
 /** the card at the top right: small, frameless, on top of everything, appears without taking focus from what the person is doing */

@@ -11,7 +11,7 @@ const main = join(import.meta.dirname, '../out/main/index.js')
 async function launch(env: Record<string, string> = {}) {
   const userData = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
   // Let the renderer follow Yogurt's appearance setting across reloads.
-  const app = await electron.launch({ colorScheme: null, args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData, ...env } })
+  const app = await electron.launch({ colorScheme: null, args: [main], env: { ...process.env, KEFIR_FAKE: '1', KEFIR_USER_DATA: userData, ...env } })
   const page = await app.firstWindow()
   await expect(page.getByTestId('home')).toBeVisible()
   return { app, page }
@@ -494,7 +494,7 @@ test('deleting a folder asks first and keeps its meetings; deleting a meeting ta
 
 test('a backup carries folders and which meetings are in them', async () => {
   const file = join(mkdtempSync(join(tmpdir(), 'yogurt-backup-')), 'Yogurt backup.zip')
-  const a = await launch({ YOGURT_BACKUP_PATH: file })
+  const a = await launch({ KEFIR_BACKUP_PATH: file })
   try {
     await withMeetings(a.app, a.page)
     await newFolder(a.page, 'Partners')
@@ -508,7 +508,7 @@ test('a backup carries folders and which meetings are in them', async () => {
     await expect(a.page.getByTestId('backup-said')).toContainText('Exported 4 meetings')
   } finally { await a.app.close() }
 
-  const b = await launch({ YOGURT_BACKUP_PATH: file })
+  const b = await launch({ KEFIR_BACKUP_PATH: file })
   try {
     await expect(b.page.getByTestId('sidebar-folder')).toHaveCount(0)
     await openFromCorner(b.page, 'settings-open', 'storage')

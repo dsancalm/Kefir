@@ -1,5 +1,5 @@
-//! `yogurt-system call-watch MS ID...`: who is in a call and who is talking, as the call app shows it through
-//! AT-SPI, one JSON line per reading (the same shape as yogurt-mac's call-watch). Linux only.
+//! `kefir-system call-watch MS ID...`: who is in a call and who is talking, as the call app shows it through
+//! AT-SPI, one JSON line per reading (the same shape as kefir-mac's call-watch). Linux only.
 
 use std::fs;
 use std::io::Read;

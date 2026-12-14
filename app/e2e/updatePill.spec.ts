@@ -5,8 +5,8 @@ import { join } from 'node:path'
 
 async function launch(root = mkdtempSync(join(tmpdir(), 'yogurt-update-')), version = '9.9.9') {
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
-    ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: root,
-    YOGURT_FAKE_UPDATE: version,
+    ...process.env, KEFIR_FAKE: '1', KEFIR_USER_DATA: root,
+    KEFIR_FAKE_UPDATE: version,
   } })
   const page = await app.firstWindow()
   await expect(page.getByTestId('home')).toBeVisible()

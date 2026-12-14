@@ -44,7 +44,7 @@ function setup(o: { source?: string; tellApart?: TellApart; on?: () => boolean; 
   const tellApart: TellApart = (request, signal) => { asked.push(request); return (o.tellApart ?? twoVoices)(request, signal) }
   const voices = hookVoices({
     store, queue, on: o.on ?? (() => true), model: o.model ?? (() => '/models/voices/voice.onnx'),
-    trackFile: (_id, track) => (o.audio ? o.audio(track) : `/meetings/${track}.ogg`), helper: () => '/bin/yogurt-audio', tellApart,
+    trackFile: (_id, track) => (o.audio ? o.audio(track) : `/meetings/${track}.ogg`), helper: () => '/bin/kefir-audio', tellApart,
     passed: { version: (id) => passed.get(id), add: (id, version) => { passed.set(id, version) } }, meetings: () => store.meetings({ limit: 50 }).map((x) => x.id),
     changed: (id) => changed.push(id), log: (s) => logs.push(s), summaryWaitMs: o.summaryWaitMs, after: (id) => after.push(id),
   })

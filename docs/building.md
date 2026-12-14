@@ -26,8 +26,8 @@ pnpm dev             # opens Yogurt from source
 
 The first run downloads the AI models, like the installed app.
 
-- **Separate profile:** `YOGURT_USER_DATA=/tmp/yogurt-dev pnpm dev` keeps your real meetings out of it.
-- **Without models:** `YOGURT_FAKE=1 pnpm dev` swaps in a fake transcriber, notes model and call audio, so the whole app runs in seconds.
+- **Separate profile:** `KEFIR_USER_DATA=/tmp/yogurt-dev pnpm dev` keeps your real meetings out of it.
+- **Without models:** `KEFIR_FAKE=1 pnpm dev` swaps in a fake transcriber, notes model and call audio, so the whole app runs in seconds.
 - **Linux sandbox:** on Ubuntu 24.04 and other systems that turn off unprivileged user namespaces, Electron's sandbox helper must be owned by root. `pnpm dev` prints the two `sudo` commands when it isn't, and they're needed again after `node_modules` is reinstalled.
 
 ## Test

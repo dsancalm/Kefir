@@ -49,7 +49,7 @@ export function wavOf(chunks: Float32Array[], rate = RATE): Buffer {
 }
 
 /**
- * fake Apple speech (YOGURT_FAKE_SPEECH=1), sent the way SpeechTranscriber sends it: a volatile reading as one run that
+ * fake Apple speech (KEFIR_FAKE_SPEECH=1), sent the way SpeechTranscriber sends it: a volatile reading as one run that
  * starts where the track's last final ended, then the settled phrase from its first word, a run a word.
  */
 const SPEECH: Array<{ track: Track; at: number; finalMs: number; text: string }> = [
@@ -166,7 +166,7 @@ export function fakeCaptureProc(meetingDir: string, startMs = 0, o: { speech?: b
     if (ended) return
     playUntil(elapsedSamples())
     const ms = sent / RATE * 1000
-    muted = cmd.startsWith('mute ') || (muted && process.env.YOGURT_FAKE_MIC_ACK === 'stay-off')
+    muted = cmd.startsWith('mute ') || (muted && process.env.KEFIR_FAKE_MIC_ACK === 'stay-off')
     micFrom = ms
     settled.me = startMs + ms
     stdout.write(encodeFrame({ t: 'mic-muted', id: Number(cmd.split(' ')[1]), muted, ms: startMs + ms }))
@@ -179,8 +179,8 @@ export function fakeCaptureProc(meetingDir: string, startMs = 0, o: { speech?: b
       else if (cmd === 'resume') paused = false
       else if (/^speech [A-Za-z0-9-]+$/.test(cmd)) { speech = true; stdout.write(encodeFrame({ t: 'speech-ready', tracks: muted ? ['them'] : ['me', 'them'] })) }
       else if (/^(un)?mute [0-9]+$/.test(cmd)) {
-        if (process.env.YOGURT_FAKE_MIC_ACK === 'missing') continue
-        if (process.env.YOGURT_FAKE_MIC_ACK === 'slow') setTimeout(() => applyMute(cmd), 1800)
+        if (process.env.KEFIR_FAKE_MIC_ACK === 'missing') continue
+        if (process.env.KEFIR_FAKE_MIC_ACK === 'slow') setTimeout(() => applyMute(cmd), 1800)
         else applyMute(cmd)
       }
       else if (cmd.startsWith('mic ')) {

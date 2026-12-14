@@ -11,7 +11,7 @@ test('Settings keeps the page, traps focus, closes and returns focus', async () 
   const profile = mkdtempSync(join(tmpdir(), 'yogurt-settings-'))
   writeFileSync(join(profile, 'settings.json'), JSON.stringify({ welcomed: true }))
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
-    ...process.env, YOGURT_USER_DATA: profile, YOGURT_FAKE: '1',
+    ...process.env, KEFIR_USER_DATA: profile, KEFIR_FAKE: '1',
   } })
   try {
     const page = await app.firstWindow()

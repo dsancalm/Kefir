@@ -31,10 +31,10 @@ fn fail(s: &str) -> ! {
 }
 
 /// The profile folder, where Electron puts it (appData + "Yogurt"): %APPDATA%\Yogurt on Windows,
-/// $XDG_CONFIG_HOME/Yogurt or ~/.config/Yogurt on Linux. YOGURT_USER_DATA uses a separate one (tests).
+/// $XDG_CONFIG_HOME/Yogurt or ~/.config/Yogurt on Linux. KEFIR_USER_DATA uses a separate one (tests).
 fn profile(windows: bool, var: impl Fn(&str) -> Option<OsString>) -> Option<PathBuf> {
     let set = |k: &str| var(k).filter(|v| !v.is_empty());
-    if let Some(p) = set("YOGURT_USER_DATA") {
+    if let Some(p) = set("KEFIR_USER_DATA") {
         return Some(p.into());
     }
     if windows {
@@ -253,7 +253,7 @@ use pipe::{connect, start};
 /// --started-by=ai-app also keeps it from watching for calls until the person opens it (#147)
 const START_ARGS: [&str; 2] = ["--hidden", "--started-by=ai-app"];
 
-/// Whether to start Yogurt: never when told not to (YOGURT_MCP_NO_LAUNCH), and not after the person quit it
+/// Whether to start Yogurt: never when told not to (KEFIR_MCP_NO_LAUNCH), and not after the person quit it
 /// themselves, so an AI app can't bring back a Yogurt they closed (#147)
 fn may_start(profile: &Path, no_launch: bool) -> Result<bool, &'static str> {
     if no_launch {
@@ -275,7 +275,7 @@ fn main() {
     let windows = cfg!(windows);
     let profile = profile(windows, |k| env::var_os(k)).unwrap_or_else(|| fail(NOT_RUNNING));
     let mut conn = connect(&profile);
-    if conn.is_none() && may_start(&profile, env::var_os("YOGURT_MCP_NO_LAUNCH").is_some()).unwrap_or_else(|s| fail(s)) {
+    if conn.is_none() && may_start(&profile, env::var_os("KEFIR_MCP_NO_LAUNCH").is_some()).unwrap_or_else(|s| fail(s)) {
         let recorded = std::fs::read_to_string(profile.join("mcp-launch")).ok();
         if let Some(target) = launch_target(windows, recorded, env::current_exe().ok()) {
             if start(&target) {
@@ -355,7 +355,7 @@ mod tests {
 
     #[test]
     fn a_separate_profile_wins() {
-        let e = env_of(&[("YOGURT_USER_DATA", "/tmp/p"), ("APPDATA", "C:/x"), ("HOME", "/h")]);
+        let e = env_of(&[("KEFIR_USER_DATA", "/tmp/p"), ("APPDATA", "C:/x"), ("HOME", "/h")]);
         assert_eq!(profile(true, &e), Some(PathBuf::from("/tmp/p")));
         assert_eq!(profile(false, &e), Some(PathBuf::from("/tmp/p")));
     }

@@ -13,7 +13,7 @@ import { isFake } from './paths'
 import { t, onLanguage } from '../shared/i18n'
 import { MAX_WIDGET_SURFACE, notchLayout, type DisplayNotch, widgetLayout, widgetDragLayout, widgetRestLayout, widgetSizedPill, widgetContains, type WidgetSurface, type WidgetLayout } from '../shared/widgetMorph'
 
-const BACKGROUND = process.env.YOGURT_BACKGROUND === '1'
+const BACKGROUND = process.env.KEFIR_BACKGROUND === '1'
 const FIRST_W = 79, FIRST_H = 42
 
 /** Remembered while Yogurt runs, including the next meeting and temporary warning cards. */

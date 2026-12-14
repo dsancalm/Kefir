@@ -142,20 +142,20 @@ export function speedStore(file: string): Pick<SpeedDeps, 'load' | 'save'> & { f
 }
 
 /**
- * Fake mode: YOGURT_FAKE_RTF gives every model that time ("2"), or some of them ("whisper-small-q5_1=0.9,whisper-tiny-q5_1=0.2",
+ * Fake mode: KEFIR_FAKE_RTF gives every model that time ("2"), or some of them ("whisper-small-q5_1=0.9,whisper-tiny-q5_1=0.2",
  * the rest 0.1); "slow" never finishes in time.
  */
 /** Fake mode: Parakeet's time the same way ("parakeet-tdt-0.6b-v3-q8_0=0.8" for it alone) */
-export const fakeParakeetMeasure = (env = process.env.YOGURT_FAKE_RTF ?? '', trouble = process.env.YOGURT_FAKE_PARAKEET) => async (path: string): Promise<number | null> => {
-  // YOGURT_FAKE_PARAKEET=broken: parakeet-server will not start here; deaf: it runs and hears nothing
+export const fakeParakeetMeasure = (env = process.env.KEFIR_FAKE_RTF ?? '', trouble = process.env.KEFIR_FAKE_PARAKEET) => async (path: string): Promise<number | null> => {
+  // KEFIR_FAKE_PARAKEET=broken: parakeet-server will not start here; deaf: it runs and hears nothing
   if (trouble === 'broken') throw new Error('parakeet-server could not start (fake)')
   if (trouble === 'deaf') return null
   return (await fakeMeasure(env)(path)).rtf
 }
-/** Fake mode on a Mac: its try has no time to fail on (YOGURT_FAKE_RTF is about Windows and Linux), only the trouble above */
-export const fakeParakeetTry = (trouble = process.env.YOGURT_FAKE_PARAKEET) => fakeParakeetMeasure('', trouble)
+/** Fake mode on a Mac: its try has no time to fail on (KEFIR_FAKE_RTF is about Windows and Linux), only the trouble above */
+export const fakeParakeetTry = (trouble = process.env.KEFIR_FAKE_PARAKEET) => fakeParakeetMeasure('', trouble)
 
-export function fakeMeasure(env = process.env.YOGURT_FAKE_RTF ?? ''): SpeedDeps['measure'] {
+export function fakeMeasure(env = process.env.KEFIR_FAKE_RTF ?? ''): SpeedDeps['measure'] {
   return async (path) => {
     const parse = (v: string) => (v === 'slow' ? null : Number(v))
     if (env && !env.includes('=')) return { rtf: parse(env) }

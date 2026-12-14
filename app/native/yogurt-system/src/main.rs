@@ -1,10 +1,10 @@
-//! yogurt-system: the call-detection subcommands of yogurt-mac (app/native/yogurt-mac/main.swift) for Windows and
+//! kefir-system: the call-detection subcommands of kefir-mac (app/native/yogurt-mac/main.swift) for Windows and
 //! Linux, with the same arguments and the same JSON on stdout, so src/main/detectSignals.ts reads either helper.
 //!
 //!   mic-apps               [{"bundleId","name","pid"}] for each app recording from a microphone now
 //!   running-apps ID...     the IDs that have a running process
 //!   browser-title ID       {"title": the app's front window title, or null}
-//!   call-watch MS ID...    one JSON line every MS with the call app's windows (yogurt-mac's call-watch)
+//!   call-watch MS ID...    one JSON line every MS with the call app's windows (kefir-mac's call-watch)
 //!   dictation-deliver MODE copies for local clipboard history and pastes in eligible controls (Windows)
 //!
 //! IDs are the program's file name: "zoom.exe" (lowercased) on Windows, "zoom" or a Flatpak app id on Linux.
@@ -36,7 +36,7 @@ use win as os;
 use serde_json::{json, Value};
 use std::io::Write;
 
-const USAGE: &str = "yogurt-system mic-apps | running-apps APP_ID... | browser-title APP_ID | call-watch MS APP_ID... | held KEYS | escape-watch";
+const USAGE: &str = "kefir-system mic-apps | running-apps APP_ID... | browser-title APP_ID | call-watch MS APP_ID... | held KEYS | escape-watch";
 
 fn out(v: Value) {
     let mut stdout = std::io::stdout().lock();

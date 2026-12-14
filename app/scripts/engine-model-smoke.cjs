@@ -22,10 +22,10 @@ app.setPath('userData', profile)
 app.whenReady().then(async () => {
   // Linux: the allocator shim (#32), next to an installed app.asar or in this commit's resources/bin, preloaded as the app does
   const shim = process.platform === 'linux'
-    ? [join(dirname(resolve(archive)), 'bin'), join(resolve(archive), 'resources', 'bin')].map((d) => join(d, 'libyogurt-bigalloc.so')).find(existsSync)
+    ? [join(dirname(resolve(archive)), 'bin'), join(resolve(archive), 'resources', 'bin')].map((d) => join(d, 'libkefir-bigalloc.so')).find(existsSync)
     : undefined
-  if (process.platform === 'linux' && !shim) throw new Error('libyogurt-bigalloc.so was not found next to the app')
-  const env = { ...(shim ? { LD_PRELOAD: shim } : {}), ...(gpuOff ? { YOGURT_ENGINE_GPU: 'off' } : {}) }
+  if (process.platform === 'linux' && !shim) throw new Error('libkefir-bigalloc.so was not found next to the app')
+  const env = { ...(shim ? { LD_PRELOAD: shim } : {}), ...(gpuOff ? { KEFIR_ENGINE_GPU: 'off' } : {}) }
   const child = utilityProcess.fork(join(resolve(archive), 'out/main/engine.js'), [], {
     serviceName: 'Yogurt Engine Model Smoke', stdio: 'pipe', ...(Object.keys(env).length ? { env: { ...process.env, ...env } } : {}),
   })

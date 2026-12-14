@@ -131,20 +131,20 @@ describe('a new install', () => {
 
 describe('the kill switch', () => {
   it('with Parakeet off nothing of it is downloaded: turbo as before', async () => {
-    const { c, rec } = setup({ parakeet: parakeet({ off: () => 'YOGURT_ASR=whisper' }) })
+    const { c, rec } = setup({ parakeet: parakeet({ off: () => 'KEFIR_ASR=whisper' }) })
     const log = vi.spyOn(console, 'info').mockImplementation(() => {})
     try {
       await c.start(); await c.idle()
       expect(rec.asked[0]).toBe(TURBO)
       expect(rec.asked).not.toContain(PARAKEET)
       expect(c.installed()!.parakeet).toBeUndefined()
-      expect(log.mock.calls.map((a) => a.join(' ')).join('\n')).toMatch(/ASR Parakeet is not used.*YOGURT_ASR=whisper/)
+      expect(log.mock.calls.map((a) => a.join(' ')).join('\n')).toMatch(/ASR Parakeet is not used.*KEFIR_ASR=whisper/)
     } finally { log.mockRestore() }
   })
   it('switched off on an install that has Parakeet: its files stay, and whisper reads everything', async () => {
     const first = setup()
     await first.c.start(); await first.c.idle()
-    const off = setup({ modelsDir: first.root, parakeet: parakeet({ off: () => 'YOGURT_ASR=whisper' }) })
+    const off = setup({ modelsDir: first.root, parakeet: parakeet({ off: () => 'KEFIR_ASR=whisper' }) })
     await off.c.start(); await off.c.idle()
     expect(off.c.installed()!.parakeet).toBeUndefined()
     expect(off.c.installed()!.asr).toContain(TURBO)

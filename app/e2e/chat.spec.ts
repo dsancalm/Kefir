@@ -9,7 +9,7 @@ const zoom = { bundleId: 'us.zoom.xos', name: 'zoom.us' }
 
 async function launch(env: Record<string, string> = {}) {
   const userData = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
-  const app = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData, ...env } })
+  const app = await electron.launch({ args: [main], env: { ...process.env, KEFIR_FAKE: '1', KEFIR_USER_DATA: userData, ...env } })
   const page = await app.firstWindow()
   await expect(page.getByTestId('home')).toBeVisible()
   return { app, page }
@@ -26,7 +26,7 @@ const windowOf = async (app: ElectronApplication, hash: string): Promise<Page> =
 }
 
 test('recording on a small Mac leaves Ask readable and explains when typing resumes', async () => {
-  const { app, page } = await launch({ YOGURT_FAKE_PLATFORM: 'darwin', YOGURT_FAKE_SMALL_MAC: '1' })
+  const { app, page } = await launch({ KEFIR_FAKE_PLATFORM: 'darwin', KEFIR_FAKE_SMALL_MAC: '1' })
   try {
     await page.getByTestId('new-note').click()
     await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', 'recording')
@@ -136,7 +136,7 @@ test('a narrow chat is modal, contains keyboard focus, and keeps its draft when 
 })
 
 test('asking about a finished meeting streams the answer in, word by word, and it is still there after a reload', async () => {
-  const { app, page } = await launch({ YOGURT_FAKE_LLM_MS: '80' })
+  const { app, page } = await launch({ KEFIR_FAKE_LLM_MS: '80' })
   try {
     const id = await fake<string>(app, 'bigMeeting', 30)
     await fake(app, 'go', `/note/${id}`)
@@ -201,7 +201,7 @@ test('asking about a finished meeting streams the answer in, word by word, and i
 
 test('opening Ask on a meeting reads it in ahead, and a question says what it is doing until the answer starts', async () => {
   // a first word well after the 7s step tick, so a slow machine still sees each step
-  const { app, page } = await launch({ YOGURT_FAKE_LLM_MS: '12000' })
+  const { app, page } = await launch({ KEFIR_FAKE_LLM_MS: '12000' })
   try {
     const id = await fake<string>(app, 'bigMeeting', 12)
     await fake(app, 'go', `/note/${id}`)
@@ -228,7 +228,7 @@ test('opening Ask on a meeting reads it in ahead, and a question says what it is
 })
 
 test('during a recording it answers from the transcript so far, and a stop keeps what was written', async () => {
-  const { app, page } = await launch({ YOGURT_FAKE_LLM_MS: '250' })
+  const { app, page } = await launch({ KEFIR_FAKE_LLM_MS: '250' })
   try {
     await fake(app, 'signals', { micApps: [], events: [] })
     await fake(app, 'signals', { micApps: [zoom], events: [] })
@@ -254,7 +254,7 @@ test('during a recording it answers from the transcript so far, and a stop keeps
 })
 
 test('the suggestions can be reached and picked with the keyboard', async () => {
-  const { app, page } = await launch({ YOGURT_FAKE_LLM_MS: '20' })
+  const { app, page } = await launch({ KEFIR_FAKE_LLM_MS: '20' })
   try {
     const id = await fake<string>(app, 'bigMeeting', 10)
     await fake(app, 'go', `/note/${id}`)
@@ -277,7 +277,7 @@ test('the suggestions can be reached and picked with the keyboard', async () => 
 })
 
 test('the composer has no follow-up shortcut and keeps its input and send action in place while asking and stopping', async () => {
-  const { app, page } = await launch({ YOGURT_FAKE_LLM_MS: '250' })
+  const { app, page } = await launch({ KEFIR_FAKE_LLM_MS: '250' })
   try {
     const id = await fake<string>(app, 'bigMeeting', 10)
     await fake(app, 'go', `/note/${id}`)

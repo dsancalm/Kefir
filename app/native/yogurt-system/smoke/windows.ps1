@@ -1,5 +1,5 @@
 # Smoke test on a Windows runner (no microphone): output shape, ConsentStore reading through fake entries under
-# HKCU, running programs, and a window title. Usage: pwsh smoke/windows.ps1 path\to\yogurt-system.exe
+# HKCU, running programs, and a window title. Usage: pwsh smoke/windows.ps1 path\to\kefir-system.exe
 param([string]$Bin)
 $ErrorActionPreference = 'Stop'
 $Bin = (Resolve-Path $Bin).Path

@@ -4,7 +4,7 @@
  *   kefird install        run it as a service of this session (launchd on a Mac, systemd --user on Linux)
  *   kefird uninstall      stop the service and remove it
  *   kefird --version
- * YOGURT_FAKE=1 runs it with Yogurt's stand-ins for the mic, the call and the models (tests).
+ * KEFIR_FAKE=1 runs it with Yogurt's stand-ins for the mic, the call and the models (tests).
  */
 import { join } from 'node:path'
 import { userDataDir } from '../../../app/src/main/paths'

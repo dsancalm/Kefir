@@ -6,8 +6,8 @@ import { join } from 'node:path'
 
 const main = join(import.meta.dirname, '../out/main/index.js')
 async function launch(env: Record<string, string> = {}) {
-  const userData = mkdtempSync(join(tmpdir(), 'yogurt-audio-delete-'))
-  const app = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData, ...env } })
+  const userData = mkdtempSync(join(tmpdir(), 'kefir-audio-delete-'))
+  const app = await electron.launch({ args: [main], env: { ...process.env, KEFIR_FAKE: '1', KEFIR_USER_DATA: userData, ...env } })
   const page = await app.firstWindow()
   await expect(page.getByTestId('home')).toBeVisible()
   return { app, page, userData }
@@ -71,7 +71,7 @@ test('deleting audio asks first, preserves the note and search, and survives Tra
 })
 
 test('turning retention off deletes only after saved transcript and summary and updates the open player', async () => {
-  const { app, page, userData } = await launch({ YOGURT_FAKE_NOTES_MODEL_MS: '16000' })
+  const { app, page, userData } = await launch({ KEFIR_FAKE_NOTES_MODEL_MS: '16000' })
   try {
     await openFromCorner(page, 'settings-open', 'storage')
     const toggle = page.getByTestId('keep-recordings-toggle')
@@ -94,8 +94,8 @@ test('turning retention off deletes only after saved transcript and summary and 
 })
 
 test('@everywhere a backup with deleted audio restores text without recreating recordings', async () => {
-  const file = join(mkdtempSync(join(tmpdir(), 'yogurt-audio-backup-')), 'backup.zip')
-  const a = await launch({ YOGURT_BACKUP_PATH: file })
+  const file = join(mkdtempSync(join(tmpdir(), 'kefir-audio-backup-')), 'backup.zip')
+  const a = await launch({ KEFIR_BACKUP_PATH: file })
   let id: string
   try {
     id = await fake<string>(a.app, 'bigMeeting', 4)
@@ -103,7 +103,7 @@ test('@everywhere a backup with deleted audio restores text without recreating r
     await openFromCorner(a.page, 'settings-open', 'storage'); await a.page.getByTestId('backup-export').click()
     await expect(a.page.getByTestId('backup-said')).toContainText('Exported 1 meeting')
   } finally { await a.app.close() }
-  const b = await launch({ YOGURT_BACKUP_PATH: file })
+  const b = await launch({ KEFIR_BACKUP_PATH: file })
   try {
     await openFromCorner(b.page, 'settings-open', 'storage'); await b.page.getByTestId('backup-import').click()
     await expect(b.page.getByTestId('backup-said')).toHaveText('Added 1 meeting.')
@@ -113,7 +113,7 @@ test('@everywhere a backup with deleted audio restores text without recreating r
 })
 
 test('a meeting with deleted audio resumes after its retained transcript', async () => {
-  const { app, page } = await launch({ YOGURT_FAKE_LLM_MS: '1' })
+  const { app, page } = await launch({ KEFIR_FAKE_LLM_MS: '1' })
   try {
     await page.locator('#workspace-actions').getByRole('button', { name: 'Record', exact: true }).click()
     const id = (await page.evaluate(() => window.yogurt.nav.current())).slice('/note/'.length)
@@ -135,7 +135,7 @@ test('a meeting with deleted audio resumes after its retained transcript', async
 
 
 test('turning retention off leaves older recordings even when their summaries are generated later', async () => {
-  const { app, page, userData } = await launch({ YOGURT_FAKE_LLM_MS: '1' })
+  const { app, page, userData } = await launch({ KEFIR_FAKE_LLM_MS: '1' })
   try {
     const id = await fake<string>(app, 'bigMeeting', 4)
     await openFromCorner(page, 'settings-open', 'storage')

@@ -283,7 +283,7 @@ export function hookTranscription(p: {
    * the small whisper that hears which language a track is in. Nothing: whisper reads everything, as before.
    */
   parakeet?: () => { model: string; lid: string } | undefined
-  /** why Parakeet is switched off (YOGURT_ASR=whisper), for the log; null: it is not */
+  /** why Parakeet is switched off (KEFIR_ASR=whisper), for the log; null: it is not */
   parakeetOff?: () => string | null
   /** a track was heard in a language Parakeet doesn't cover: a bigger whisper may be fetched for the next meetings */
   uncovered?: (language: string) => void

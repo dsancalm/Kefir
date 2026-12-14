@@ -172,7 +172,7 @@ describe.skipIf(process.platform === 'win32')('spawnHelperWatch', () => {
     await ended
   })
   it('a helper that cannot start ends once', async () => {
-    const p = spawnHelperWatch(() => '/nonexistent/yogurt-mac', 'mic-watch')()
+    const p = spawnHelperWatch(() => '/nonexistent/kefir-mac', 'mic-watch')()
     let ends = 0
     await new Promise<void>((r) => p.onExit(() => { ends++; r() }))
     await new Promise((r) => setTimeout(r, 50))

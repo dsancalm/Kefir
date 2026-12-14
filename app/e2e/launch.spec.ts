@@ -8,7 +8,7 @@ const main = join(import.meta.dirname, '../out/main/index.js')
 
 test('@everywhere opens a window called Yogurt with the app shell', async () => {
   const userData = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
-  const app = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData } })
+  const app = await electron.launch({ args: [main], env: { ...process.env, KEFIR_FAKE: '1', KEFIR_USER_DATA: userData } })
   try {
     const page = await app.firstWindow()
     await expect(page.getByTestId('app-shell')).toBeVisible()
@@ -21,7 +21,7 @@ test('@everywhere opens a window called Yogurt with the app shell', async () => 
 test('@everywhere shows the Yogurt mark at launch and on the sidebar menu button', async ({}, info) => {
   const userData = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
   const app = await electron.launch({ args: [main], env: {
-    ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData, YOGURT_FAKE_BOOT_MS: '8000',
+    ...process.env, KEFIR_FAKE: '1', KEFIR_USER_DATA: userData, KEFIR_FAKE_BOOT_MS: '8000',
   } })
   try {
     const page = await app.firstWindow()

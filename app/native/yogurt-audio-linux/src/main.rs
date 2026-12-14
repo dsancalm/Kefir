@@ -1,9 +1,9 @@
 // Yogurt's recorder on Linux: the microphone and the computer's sound (the default output's monitor) through
 // PulseAudio, which PipeWire answers too (pipewire-pulse). No echo cancelling and no voice processing: the call
 // app keeps the mic as it is. It speaks exactly what app/native/yogurt-audio (the Mac's) speaks:
-//   yogurt-audio record --dir DIR [--part N --start-ms X] [--mic-muted] [--mic UID] [--speech LOCALE]
-//   yogurt-audio join --dir DIR | inspect --dir DIR | compact --dir DIR --out STAGING
-//   yogurt-audio speech-locales | speech-install LOCALE | mic-devices
+//   kefir-audio record --dir DIR [--part N --start-ms X] [--mic-muted] [--mic UID] [--speech LOCALE]
+//   kefir-audio join --dir DIR | inspect --dir DIR | compact --dir DIR --out STAGING
+//   kefir-audio speech-locales | speech-install LOCALE | mic-devices
 // Files are Ogg Opus (48 kHz mono, 20 kb/s): DIR/me.ogg and DIR/them.ogg, or me.N.ogg and them.N.ogg for part N,
 // on meeting time (gaps are silence). stdout: JSON lines; a pcm line is followed by n float32 little-endian samples:
 //   {"t":"pcm","track":"me"|"them","ms","n"}   {"t":"level","me","them"} 10 times a second
@@ -364,7 +364,7 @@ fn main() {
     }
     let dir_arg = arg_value(&args, "--dir");
     if args.len() < 4 || !matches!(sub, "record" | "join" | "inspect" | "compact") || dir_arg.is_none() {
-        fail("usage: yogurt-audio record --dir DIR [--part N --start-ms X] [--mic UID] [--speech LOCALE] | join --dir DIR | inspect --dir DIR | compact --dir DIR --out STAGING | decode FILE | speech-locales | speech-install LOCALE | mic-devices");
+        fail("usage: kefir-audio record --dir DIR [--part N --start-ms X] [--mic UID] [--speech LOCALE] | join --dir DIR | inspect --dir DIR | compact --dir DIR --out STAGING | decode FILE | speech-locales | speech-install LOCALE | mic-devices");
     }
     let dir = PathBuf::from(dir_arg.unwrap());
     match sub {

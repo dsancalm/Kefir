@@ -12,7 +12,7 @@ node app/out/kefir/kefird.js install                  # como servicio: launchd (
 node app/out/kefir/kefird.js uninstall
 ```
 
-`YOGURT_FAKE=1` lo ejecuta con los sustitutos de Yogurt para el micro, la llamada y los modelos. `node app/out/kefir/e2e-meeting.js` ejecuta la prueba de principio a fin que pasa la CI de Kefir.
+`KEFIR_FAKE=1` lo ejecuta con los sustitutos de Yogurt para el micro, la llamada y los modelos. `node app/out/kefir/e2e-meeting.js` ejecuta la prueba de principio a fin que pasa la CI de Kefir.
 
 ## Qué hace
 

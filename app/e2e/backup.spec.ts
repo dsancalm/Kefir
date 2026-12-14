@@ -8,7 +8,7 @@ const main = join(import.meta.dirname, '../out/main/index.js')
 
 async function launch(env: Record<string, string>) {
   const userData = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
-  const app = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData, ...env } })
+  const app = await electron.launch({ args: [main], env: { ...process.env, KEFIR_FAKE: '1', KEFIR_USER_DATA: userData, ...env } })
   const page = await app.firstWindow()
   await expect(page.getByTestId('home')).toBeVisible()
   return { app, page, userData }
@@ -18,7 +18,7 @@ const fake = <T>(app: ElectronApplication, fn: string, arg?: unknown): Promise<T
 
 test('every meeting goes to one file and into a fresh Yogurt, with notes, transcript, audio and search; twice adds nothing', async () => {
   const file = join(mkdtempSync(join(tmpdir(), 'yogurt-backup-')), 'Yogurt backup.zip')
-  const a = await launch({ YOGURT_BACKUP_PATH: file })
+  const a = await launch({ KEFIR_BACKUP_PATH: file })
   let id: string
   try {
     await fake(a.app, 'manyMeetings', { n: 3, clean: true })
@@ -30,7 +30,7 @@ test('every meeting goes to one file and into a fresh Yogurt, with notes, transc
   } finally { await a.app.close() }
   expect(existsSync(file)).toBe(true)
 
-  const b = await launch({ YOGURT_BACKUP_PATH: file })
+  const b = await launch({ KEFIR_BACKUP_PATH: file })
   try {
     await expect(b.page.getByTestId('past-note')).toHaveCount(0)
     await openFromCorner(b.page, 'settings-open', 'storage')
@@ -73,7 +73,7 @@ test('every meeting goes to one file and into a fresh Yogurt, with notes, transc
 // the zip itself differs by computer (ditto on a Mac, JavaScript elsewhere): the round trip must hold on each
 test('@everywhere a backup restores into a fresh Yogurt on this computer, recordings too', async () => {
   const file = join(mkdtempSync(join(tmpdir(), 'yogurt backup ü-')), 'Yogurt backup.zip')
-  const a = await launch({ YOGURT_BACKUP_PATH: file })
+  const a = await launch({ KEFIR_BACKUP_PATH: file })
   let id: string
   try {
     id = await fake<string>(a.app, 'bigMeeting', 4)
@@ -81,7 +81,7 @@ test('@everywhere a backup restores into a fresh Yogurt on this computer, record
     await a.page.getByTestId('backup-export').click()
     await expect(a.page.getByTestId('backup-said')).toContainText('Exported 1 meeting')
   } finally { await a.app.close() }
-  const b = await launch({ YOGURT_BACKUP_PATH: file })
+  const b = await launch({ KEFIR_BACKUP_PATH: file })
   try {
     await openFromCorner(b.page, 'settings-open', 'storage')
     await b.page.getByTestId('backup-import').click()
@@ -92,7 +92,7 @@ test('@everywhere a backup restores into a fresh Yogurt on this computer, record
 
 test('import waits while a meeting records, and an unreadable file reports a retryable failure', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'yogurt-backup-'))
-  const { app, page } = await launch({ YOGURT_BACKUP_PATH: join(dir, 'missing.zip') })
+  const { app, page } = await launch({ KEFIR_BACKUP_PATH: join(dir, 'missing.zip') })
   try {
     await openFromCorner(page, 'settings-open', 'storage')
     await page.getByTestId('backup-import').click()
@@ -136,7 +136,7 @@ test('Settings shows rejected backup requests and allows retrying', async () => 
 
 test('a copy of each meeting goes to a chosen folder, and earlier meetings on request', async () => {
   const folder = mkdtempSync(join(tmpdir(), 'yogurt-auto-export-'))
-  const { app, page } = await launch({ YOGURT_AUTO_EXPORT_PATH: folder })
+  const { app, page } = await launch({ KEFIR_AUTO_EXPORT_PATH: folder })
   try {
     await fake(app, 'manyMeetings', { n: 2, clean: true })
     await openFromCorner(page, 'settings-open', 'storage')

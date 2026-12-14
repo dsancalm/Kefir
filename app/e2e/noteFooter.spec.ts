@@ -6,7 +6,7 @@ import { join } from 'node:path'
 
 test('one title-bar recorder and window-corner Ask stay usable at minimum size, with no footer bar', async () => {
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
-    ...process.env, YOGURT_BACKGROUND: '1', YOGURT_FAKE: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-header-')),
+    ...process.env, KEFIR_BACKGROUND: '1', KEFIR_FAKE: '1', KEFIR_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-header-')),
   } })
   try {
     const page = await app.firstWindow()
@@ -120,7 +120,7 @@ test('one title-bar recorder and window-corner Ask stay usable at minimum size, 
 
 test('Stop cannot double-click through either portal to Resume or a new recording', async () => {
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
-    ...process.env, YOGURT_BACKGROUND: '1', YOGURT_FAKE: '1', YOGURT_FAKE_LLM_MS: '120', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-recorder-swap-')),
+    ...process.env, KEFIR_BACKGROUND: '1', KEFIR_FAKE: '1', KEFIR_FAKE_LLM_MS: '120', KEFIR_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-recorder-swap-')),
   } })
   try {
     const page = await app.firstWindow()

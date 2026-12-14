@@ -35,7 +35,7 @@ async function keepsFocus(page: Page, prefix: string) {
 // pieces slow enough that a slow machine still sees an answer while it is being written
 async function launch(name: string) {
   const app = await electron.launch({ args: [main], env: {
-    ...process.env, YOGURT_FAKE: '1', YOGURT_FAKE_LLM_MS: '300', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), `yogurt-${name}-`)),
+    ...process.env, KEFIR_FAKE: '1', KEFIR_FAKE_LLM_MS: '300', KEFIR_USER_DATA: mkdtempSync(join(tmpdir(), `yogurt-${name}-`)),
   } })
   const page = await app.firstWindow()
   await expect(page.getByTestId('home')).toBeVisible()

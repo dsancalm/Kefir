@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, userInfo } from 'node:os'
 import { dirname, join } from 'node:path'
 
@@ -13,7 +13,7 @@ export const UNIT = 'kefir.service'
 /** what to run: this Node with kefird's script, and the environment it needs (KEFIR_RESOURCES and the like) */
 export type Launch = { node: string; script: string; env: Record<string, string> }
 /** what the service passes on from this environment, so it runs with the same profile and helpers as by hand */
-export const SERVICE_ENV = ['KEFIR_RESOURCES', 'YOGURT_MODELS_DIR', 'YOGURT_USER_DATA', 'XDG_DATA_HOME']
+export const SERVICE_ENV = ['KEFIR_RESOURCES', 'KEFIR_MODELS_DIR', 'KEFIR_USER_DATA', 'XDG_DATA_HOME']
 export const serviceEnv = (env: NodeJS.ProcessEnv = process.env): Record<string, string> => Object.fromEntries(SERVICE_ENV.flatMap((k) => (env[k] ? [[k, env[k]!]] : [])))
 
 const xml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -133,6 +133,23 @@ export function uninstall(o: { platform?: string; run?: Run; uid?: number; home?
     return file
   }
   throw new Error(`Kefir runs as a service on macOS and Linux only (this is ${platform})`)
+}
+
+const unxml = (s: string) => s.replace(/&quot;/g, '"').replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&')
+/** a word sd() wrote, read back */
+const unsd = (w: string) => (w.startsWith('"') && w.endsWith('"') ? w.slice(1, -1).replace(/\\(["\\])/g, '$1') : w).replace(/%%/g, '%')
+
+/**
+ * The environment (SERVICE_ENV only) the installed service runs kefird with, read back from its file: `kefir update`
+ * installs the service again with it, so kefird keeps its profile and helpers whatever the shell the update runs in.
+ */
+export function serviceFileEnv(file: string): Record<string, string> {
+  let text: string
+  try { text = readFileSync(file, 'utf8') } catch { return {} }
+  const pairs: Array<[string, string]> = file.endsWith('.plist')
+    ? [...(/<key>EnvironmentVariables<\/key>\s*<dict>([\s\S]*?)<\/dict>/.exec(text)?.[1] ?? '').matchAll(/<key>([^<]*)<\/key><string>([^<]*)<\/string>/g)].map((m) => [unxml(m[1]), unxml(m[2])])
+    : text.split('\n').filter((l) => l.startsWith('Environment=')).map((l) => { const kv = unsd(l.slice('Environment='.length)); const i = kv.indexOf('='); return [kv.slice(0, i), kv.slice(i + 1)] })
+  return Object.fromEntries(pairs.filter(([k]) => SERVICE_ENV.includes(k)))
 }
 
 /** the service file, when kefird is installed as a service here */

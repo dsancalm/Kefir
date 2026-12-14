@@ -4,11 +4,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { MARK_FIT } from '../src/shared/logo'
 
-const before = process.env.YOGURT_UI_REVIEW === 'before'
+const before = process.env.KEFIR_UI_REVIEW === 'before'
 const main = join(import.meta.dirname, '../out/main/index.js')
 
 test('first-run notification stands alone and help stays in a bounded disclosure', async ({}, info) => {
-  const app = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_FAKE_PERMISSIONS: 'unknown', YOGURT_FAKE_CALENDAR: 'notDetermined', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-first-run-polish-')) } })
+  const app = await electron.launch({ args: [main], env: { ...process.env, KEFIR_FAKE: '1', KEFIR_FAKE_PERMISSIONS: 'unknown', KEFIR_FAKE_CALENDAR: 'notDetermined', KEFIR_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-first-run-polish-')) } })
   try {
     const page = await app.firstWindow()
     await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -63,7 +63,7 @@ test('hiding the checklist ignores repeat clicks and permission reads from befor
   test.skip(before, 'Checklist Undo is only in the current build.')
   const dir = mkdtempSync(join(tmpdir(), 'yogurt-checklist-race-'))
   writeFileSync(join(dir, 'settings.json'), JSON.stringify({ welcomed: true }))
-  const app = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_FAKE_PERMISSIONS: 'unknown', YOGURT_FAKE_CALENDAR: 'notDetermined', YOGURT_USER_DATA: dir } })
+  const app = await electron.launch({ args: [main], env: { ...process.env, KEFIR_FAKE: '1', KEFIR_FAKE_PERMISSIONS: 'unknown', KEFIR_FAKE_CALENDAR: 'notDetermined', KEFIR_USER_DATA: dir } })
   try {
     const page = await app.firstWindow()
     await expect(page.getByTestId('home')).toBeVisible()
@@ -116,7 +116,7 @@ test('hiding the checklist ignores repeat clicks and permission reads from befor
 
 test('permission help starts collapsed and uses the same secondary action in onboarding and Settings', async ({}, info) => {
   test.skip(before, 'The revised help is only in the current build.')
-  const app = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_FAKE_PERMISSIONS: 'granted', YOGURT_FAKE_CALENDAR: 'granted', YOGURT_FAKE_NOTIFICATIONS: 'granted', YOGURT_FAKE_AX: 'denied', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-help-review-')) } })
+  const app = await electron.launch({ args: [main], env: { ...process.env, KEFIR_FAKE: '1', KEFIR_FAKE_PERMISSIONS: 'granted', KEFIR_FAKE_CALENDAR: 'granted', KEFIR_FAKE_NOTIFICATIONS: 'granted', KEFIR_FAKE_AX: 'denied', KEFIR_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-help-review-')) } })
   try {
     const page = await app.firstWindow()
     await page.emulateMedia({ reducedMotion: 'reduce' })

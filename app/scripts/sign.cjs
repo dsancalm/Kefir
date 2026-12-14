@@ -3,9 +3,9 @@
 const { basename, join } = require('node:path')
 
 const HELPERS = {
-  'yogurt-audio': 'entitlements.audio.plist',
+  'kefir-audio': 'entitlements.audio.plist',
   'yogurt-notifications.node': 'entitlements.none.plist',
-  'yogurt-mac': 'entitlements.mac-helper.plist',
+  'kefir-mac': 'entitlements.mac-helper.plist',
   'whisper-server': 'entitlements.none.plist',
   'parakeet-server': 'entitlements.none.plist',
   'yogurt-mcp': 'entitlements.none.plist',
@@ -41,7 +41,7 @@ async function sign(opts) {
     ...opts,
     optionsForFile: (file) => {
       const base = { ...(forFile ? forFile(file) : {}),
-        ...(process.env.YOGURT_SIGN_ID === 'Yogurt Local' && process.env.YOGURT_NOTARIZE === '0' ? { timestamp: 'none' } : {}),
+        ...(process.env.KEFIR_SIGN_ID === 'Yogurt Local' && process.env.KEFIR_NOTARIZE === '0' ? { timestamp: 'none' } : {}),
       }
       const own = helperEntitlements(file, buildDir)
       return own ? { ...base, entitlements: own } : base

@@ -10,7 +10,7 @@ import { selectUpcomingAgendaDay } from './agendaDate'
 const main = join(import.meta.dirname, '../out/main/index.js')
 
 async function launch(env: Record<string, string> = {}, userData = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))) {
-  const app = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData, ...env } })
+  const app = await electron.launch({ args: [main], env: { ...process.env, KEFIR_FAKE: '1', KEFIR_USER_DATA: userData, ...env } })
   const page = await app.firstWindow()
   await expect(page.getByTestId('home')).toBeVisible()
   return { app, page, userData }
@@ -36,7 +36,7 @@ async function prepareCalendarNote(page: Page, title: string) {
 
 test('meeting rows show captured duration, excluding gaps, only after recording finishes', async () => {
   const { app, page, userData } = await launch()
-  const db = new DatabaseSync(join(userData, 'yogurt.db'), { timeout: 5000 })
+  const db = new DatabaseSync(join(userData, 'kefir.db'), { timeout: 5000 })
   try {
     await fake(app, 'manyMeetings', 6)
     db.prepare("UPDATE meetings SET duration_ms = ?, ended_at = started_at + ? WHERE title = 'Budget review'").run(32 * 60_000, 2 * 24 * 60 * 60_000)
@@ -262,7 +262,7 @@ for (const state of ['default', 'live', 'resume'] as const) test(`Home keeps the
 })
 
 test('Home remembers a hidden Agenda after relaunch and keeps the recording menu available', async () => {
-  const env = { YOGURT_FAKE_CALENDAR: 'notDetermined' }
+  const env = { KEFIR_FAKE_CALENDAR: 'notDetermined' }
   const first = await launch(env)
   try {
     await expect(first.page.getByTestId('calendar-off')).toBeVisible()
@@ -388,7 +388,7 @@ test('wide folder and Trash pages centre their headings and empty states on the 
 })
 
 test('calendar not asked yet: one button asks, then the meetings show', async () => {
-  const { app, page } = await launch({ YOGURT_FAKE_CALENDAR: 'notDetermined' })
+  const { app, page } = await launch({ KEFIR_FAKE_CALENDAR: 'notDetermined' })
   try {
     const off = page.getByTestId('calendar-off')
     await expect(off).toBeVisible()
@@ -399,7 +399,7 @@ test('calendar not asked yet: one button asks, then the meetings show', async ()
 })
 
 test('calendar access turned off: the one button opens the Mac settings', async () => {
-  const { app, page } = await launch({ YOGURT_FAKE_CALENDAR: 'denied' })
+  const { app, page } = await launch({ KEFIR_FAKE_CALENDAR: 'denied' })
   try {
     const off = page.getByTestId('calendar-off')
     await expect(off).toBeVisible()
@@ -415,7 +415,7 @@ test('calendar access turned off: the one button opens the Mac settings', async 
 for (const theme of ['light', 'dark'] as const) {
   test(`Go to date lands on the nearest meeting day and returns to the top for a future date in ${theme}`, async ({}, testInfo) => {
     const { app, page, userData } = await launch()
-    const db = new DatabaseSync(join(userData, 'yogurt.db'), { timeout: 5000 })
+    const db = new DatabaseSync(join(userData, 'kefir.db'), { timeout: 5000 })
     try {
       await fake(app, 'manyMeetings', { n: 100, clean: true })
       const rows = db.prepare('SELECT id FROM meetings ORDER BY started_at DESC').all()
@@ -518,7 +518,7 @@ test('500 past meetings: the list opens fast, grouped by day, and loads more as 
 })
 
 test('search: from any screen, as you type, arrows and Enter, Esc closes; a slow older answer never replaces a newer one', async () => {
-  const { app, page } = await launch({ YOGURT_FAKE_SEARCH_SLOW: '1' })
+  const { app, page } = await launch({ KEFIR_FAKE_SEARCH_SLOW: '1' })
   try {
     await fake(app, 'manyMeetings', 40)
     await page.reload()
@@ -652,7 +652,7 @@ test('starting an event gone from the calendar says so plainly, and records noth
 })
 
 test('a calendar that cannot be read says so, with Try again', async () => {
-  const { app, page } = await launch({ YOGURT_FAKE_CALENDAR: 'error' })
+  const { app, page } = await launch({ KEFIR_FAKE_CALENDAR: 'error' })
   try {
     const off = page.getByTestId('calendar-error')
     await expect(off).toBeVisible()

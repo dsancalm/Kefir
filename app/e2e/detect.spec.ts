@@ -10,7 +10,7 @@ const zoom = { bundleId: 'us.zoom.xos', name: 'zoom.us' }
 async function launch(o: { askFirst?: boolean; background?: boolean } = {}) {
   const userData = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
   if (o.askFirst) writeFileSync(join(userData, 'settings.json'), JSON.stringify({ stopWhenCallEnds: false }))
-  const app = await electron.launch({ args: [main], env: { ...process.env, ...(o.background ? { YOGURT_BACKGROUND: '1' } : {}), YOGURT_FAKE: '1', YOGURT_USER_DATA: userData } })
+  const app = await electron.launch({ args: [main], env: { ...process.env, ...(o.background ? { KEFIR_BACKGROUND: '1' } : {}), KEFIR_FAKE: '1', KEFIR_USER_DATA: userData } })
   const page = await app.firstWindow()
   await expect(page.getByTestId('home')).toBeVisible()
   return { app, page }

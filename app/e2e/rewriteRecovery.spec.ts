@@ -7,7 +7,7 @@ import { DatabaseSync } from 'node:sqlite'
 async function launch() {
   const userData = mkdtempSync(join(tmpdir(), 'yogurt-rewrite-')), out = join(userData, 'export.md')
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
-    ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData, YOGURT_EXPORT_PATH: out, YOGURT_FAKE_LLM_MS: '2',
+    ...process.env, KEFIR_FAKE: '1', KEFIR_USER_DATA: userData, KEFIR_EXPORT_PATH: out, KEFIR_FAKE_LLM_MS: '2',
   } })
   const page = await app.firstWindow()
   await expect(page.getByTestId('home')).toBeVisible()
@@ -23,7 +23,7 @@ async function launch() {
   await page.getByTestId('past-note').click()
   await expect(page.getByTestId('note-enhanced')).toBeVisible()
   const id = (await page.evaluate(() => window.yogurt.nav.current())).slice('/note/'.length)
-  const db = new DatabaseSync(join(userData, 'yogurt.db'), { timeout: 5000 })
+  const db = new DatabaseSync(join(userData, 'kefir.db'), { timeout: 5000 })
   return { app, page, id, db, out }
 }
 const fail = (db: DatabaseSync) => db.exec("CREATE TRIGGER test_rewrite_failure BEFORE INSERT ON notes BEGIN SELECT RAISE(FAIL, 'rewrite save failed'); END")

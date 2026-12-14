@@ -1,4 +1,4 @@
-// Protocol smoke test for yogurt-audio.exe on a CI runner (node smoke.mjs EXE MODE [ARGS]).
+// Protocol smoke test for kefir-audio.exe on a CI runner (node smoke.mjs EXE MODE [ARGS]).
 //   basic      no audio devices needed: every subcommand, the files, join/inspect, and record's frames with no devices
 //   live       a tone plays from outside this process tree: both tracks must hear it
 //   excluded   the tone plays from a child of this process (Yogurt's tree): process loopback must leave it out
@@ -97,7 +97,7 @@ async function basic() {
   check(usage.status === 1 && usage.stderr.includes('usage:'), 'unknown commands print usage and fail')
 
   // the encoder and files, from the committed two-track meeting
-  const env = { ...process.env, YOGURT_AUDIO_TEST: '1' }
+  const env = { ...process.env, KEFIR_AUDIO_TEST: '1' }
   const me = join(fixtures, 'meeting-me.wav'), them = join(fixtures, 'meeting-them.wav')
   const a = tmp('probe')
   const probe = run(['writer-probe', '--dir', a, '--me', me, '--them', them], { env, input: 'finish\n' })
@@ -193,7 +193,7 @@ async function live(excluded) {
   const loud = (track) => res.frames.filter((f) => f.t === 'pcm' && f.track === track && f.rms > 0.02).length
   const processLoopback = /every app except Yogurt/.test(res.stderr)
   console.log(`system audio mode: ${processLoopback ? 'process loopback' : 'whole output'}; loud frames me ${loud('me')}, them ${loud('them')}`)
-  if (process.env.YOGURT_AUDIO_LOOPBACK === 'process') check(processLoopback, 'process loopback starts when asked for')
+  if (process.env.KEFIR_AUDIO_LOOPBACK === 'process') check(processLoopback, 'process loopback starts when asked for')
   else check(/the whole output/.test(res.stderr), 'the whole output is recorded by default (#35)')
   if (excluded && processLoopback) check(loud('them') <= 2, "Yogurt's own sound is left out of them", `${loud('them')} loud frames`)
   else check(loud('them') >= 30, 'them hears the computer\'s sound', `${loud('them')} loud frames`)

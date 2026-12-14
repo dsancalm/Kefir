@@ -35,8 +35,8 @@ async function startServer(dir) {
 
 /** the helper, started as an AI app starts it */
 function run(dir, env = {}) {
-  const base = { ...process.env, YOGURT_USER_DATA: dir }
-  delete base.YOGURT_MCP_NO_LAUNCH
+  const base = { ...process.env, KEFIR_USER_DATA: dir }
+  delete base.KEFIR_MCP_NO_LAUNCH
   const p = spawn(relay, [], { env: { ...base, ...env }, stdio: ['pipe', 'pipe', 'pipe'] })
   const r = { p, lines: [], raw: '', err: '', code: undefined }
   p.stdout.setEncoding('utf8')
@@ -53,7 +53,7 @@ const exitsWithin = (r, ms) => Promise.race([r.exited, sleep(ms).then(() => 'sti
 // 1. messages both ways, in order, split and joined across writes, and a big one
 {
   const dir = profile(), server = await startServer(dir)
-  const r = run(dir, { YOGURT_MCP_NO_LAUNCH: '1' })
+  const r = run(dir, { KEFIR_MCP_NO_LAUNCH: '1' })
   r.p.stdin.write(JSON.stringify(init) + '\n' + '{"jsonrpc":"2.0","id":2,')
   await sleep(300)
   r.p.stdin.write('"method":"ping"}\n')
@@ -77,7 +77,7 @@ const reconnects = process.platform === 'darwin'
 // 2. Yogurt restarting keeps the session; the person quitting it ends the session
 if (reconnects) {
   const dir = profile(), server = await startServer(dir)
-  const r = run(dir, { YOGURT_MCP_NO_LAUNCH: '1' })
+  const r = run(dir, { KEFIR_MCP_NO_LAUNCH: '1' })
   r.send(init)
   await until(() => r.lines.length === 1)
   r.send({ jsonrpc: '2.0', id: 2, method: 'bye' })
@@ -92,7 +92,7 @@ if (reconnects) {
   check(await exitsWithin(r, 3000) === 0, 'the person quitting Yogurt ends the helper (exit 0)')
 } else {
   const dir = profile(), server = await startServer(dir)
-  const r = run(dir, { YOGURT_MCP_NO_LAUNCH: '1' })
+  const r = run(dir, { KEFIR_MCP_NO_LAUNCH: '1' })
   r.send(init)
   await until(() => r.lines.length === 1)
   r.send({ jsonrpc: '2.0', id: 2, method: 'bye' })
@@ -103,16 +103,16 @@ if (reconnects) {
 // 3. Yogurt not running, and not to be opened
 {
   const dir = profile()
-  const r = run(dir, { YOGURT_MCP_NO_LAUNCH: '1' })
+  const r = run(dir, { KEFIR_MCP_NO_LAUNCH: '1' })
   check(await exitsWithin(r, 3000) === 1, 'no Yogurt: exit 1')
   check(r.err === NOT_RUNNING, 'with the same words as on a Mac')
   if (win) {
     // a pipe name left from an earlier launch, and a file that names some other pipe
     writeFileSync(join(dir, 'mcp.pipe'), '\\\\.\\pipe\\yogurt-mcp-00ff')
-    const stale = run(dir, { YOGURT_MCP_NO_LAUNCH: '1' })
+    const stale = run(dir, { KEFIR_MCP_NO_LAUNCH: '1' })
     check(await exitsWithin(stale, 3000) === 1 && stale.err === NOT_RUNNING, 'a pipe name left by a crash: not running')
     writeFileSync(join(dir, 'mcp.pipe'), '\\\\.\\pipe\\something-else')
-    const other = run(dir, { YOGURT_MCP_NO_LAUNCH: '1' })
+    const other = run(dir, { KEFIR_MCP_NO_LAUNCH: '1' })
     check(await exitsWithin(other, 3000) === 1 && other.err === NOT_RUNNING, 'some other pipe in mcp.pipe is not followed')
   }
   if (launches) {
@@ -160,7 +160,7 @@ if (launches) {
 if (!win) {
   let dir = profile()
   while (join(dir, 'mcp.sock').length < 120) { dir = join(dir, 'a'.repeat(40)); mkdirSync(dir) }
-  const r = run(dir, { YOGURT_MCP_NO_LAUNCH: '1' })
+  const r = run(dir, { KEFIR_MCP_NO_LAUNCH: '1' })
   check(await exitsWithin(r, 3000) === 1 && r.err === TOO_LONG, 'a too long folder path: exit 1, the same words as on a Mac')
 }
 

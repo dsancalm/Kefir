@@ -1,0 +1,142 @@
+# Kefir's release. Pushing a tag v<version> (the version in packages/cli and packages/daemon) builds the package for
+# macOS on Apple silicon and Linux x86_64 with Node.js inside (packages/release/package.mjs), with every helper,
+# installs and updates it end to end (packages/release/e2e.mjs), and makes a DRAFT GitHub release with both packages,
+# SHA256SUMS and install.sh. Nothing is public until the draft is published by hand on GitHub: install.sh and
+# kefir update read releases/latest, which never sees drafts.
+# Run by hand (Actions → Kefir release → Run workflow) it only builds: the packages are attached to the run. A pull
+# request that changes the packaging (packages/release, this file, the helpers' build) builds them too, so a release
+# tag never meets a packaging that has not run.
+# Yogurt's release.yml starts on v* tags too: it must stay disabled in this repository's Actions (docs/kefir/upstream.md).
+name: Kefir release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'packages/release/**'
+      - '.github/workflows/kefir-release.yml'
+      - 'app/kefir.vite.config.ts'
+      - 'app/scripts/native.mjs'
+      - 'app/scripts/native.sh'
+      - 'app/scripts/whisper-build.mjs'
+      - 'app/package.json'
+      - 'pnpm-lock.yaml'
+
+concurrency:
+  group: kefir-release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  # the same SDK and checksum as Yogurt's preview.yml and native-whisper.yml (whisper-server's Vulkan backend on Linux)
+  VULKAN_SDK_VERSION: 1.4.341.1
+  VULKAN_SDK_SHA256_LINUX: 3bf0f762afb6c79bc6a9d9fb5998745ccff928800a29619b501ed9de7fd9789b
+
+jobs:
+  build:
+    name: build (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, target: linux-x64 }
+          - { os: macos-26, target: darwin-arm64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: The tag is the version
+        if: github.event_name == 'push'
+        run: |
+          v=$(node -p "require('./packages/cli/package.json').version")
+          [ "$GITHUB_REF_NAME" = "v$v" ] || { echo "::error::the tag is $GITHUB_REF_NAME but packages/cli says $v"; exit 1; }
+      - name: Xcode (macOS)
+        if: runner.os == 'macOS'
+        run: sudo xcode-select -s /Applications/Xcode_26.4.1.app && xcodebuild -version
+      - name: System packages (Linux)
+        if: runner.os == 'Linux'
+        # a mirror that can't be reached (a 403 from packages.microsoft.com, say) gets two more tries, the last on
+        # Ubuntu's own servers, as Yogurt's preview.yml does
+        run: |
+          get() { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libpulse-dev pkg-config pulseaudio >/dev/null; }
+          for i in 1 2 3; do
+            get && exit 0
+            echo "::warning::apt try $i failed; switching to archive.ubuntu.com"
+            sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
+            sudo sed -i 's#http://azure.archive.ubuntu.com#http://archive.ubuntu.com#g' /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources 2>/dev/null || true
+            sleep 10
+          done
+          exit 1
+      - name: Vulkan SDK (Linux, cached)
+        if: runner.os == 'Linux'
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ runner.temp }}/vulkansdk-dl
+          key: vulkansdk-${{ runner.os }}-${{ env.VULKAN_SDK_VERSION }}
+      - name: Vulkan SDK (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p "$RUNNER_TEMP/vulkansdk-dl" && cd "$RUNNER_TEMP/vulkansdk-dl"
+          v=$VULKAN_SDK_VERSION f=vulkansdk-linux-x86_64-$VULKAN_SDK_VERSION.tar.xz
+          [ -f "$f" ] || curl -sSfL --retry 3 -o "$f" "https://sdk.lunarg.com/sdk/download/$v/linux/$f"
+          echo "$VULKAN_SDK_SHA256_LINUX  $f" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/vulkansdk" && tar -xJf "$f" -C "$RUNNER_TEMP/vulkansdk"
+          echo "VULKAN_SDK=$RUNNER_TEMP/vulkansdk/$v/x86_64" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/vulkansdk/$v/x86_64/bin" >> "$GITHUB_PATH"
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build the native helpers (all of them, whisper-server and parakeet-server too)
+        run: pnpm -C app native
+      - name: Build kefir and kefird
+        run: pnpm -C app exec vite build -c kefir.vite.config.ts
+      - name: Package
+        run: node packages/release/package.mjs
+      - name: Install and update it (fake meeting)
+        run: node packages/release/e2e.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: kefir-${{ matrix.target }}
+          path: app/out/release/kefir-${{ matrix.target }}.tar.gz
+          if-no-files-found: error
+
+  release:
+    name: draft release
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Draft release with the packages, SHA256SUMS and install.sh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd dist
+          ls -l kefir-darwin-arm64.tar.gz kefir-linux-x64.tar.gz
+          sha256sum kefir-darwin-arm64.tar.gz kefir-linux-x64.tar.gz > SHA256SUMS
+          cp ../packages/release/install.sh install.sh
+          cat SHA256SUMS
+          v=${GITHUB_REF_NAME#v}
+          # a version with a hyphen (0.2.0-beta.1) is a pre-release: GitHub never makes it the latest, so install.sh and
+          # kefir update leave it alone unless asked for by name
+          case "$v" in
+            *-*) pre=--prerelease
+              notes="A pre-release. Over an installed Kefir: kefir update --to $v (and kefir update --to <release> to go back). New install: curl -fsSL https://github.com/${{ github.repository }}/releases/download/$GITHUB_REF_NAME/install.sh | KEFIR_VERSION=$v sh" ;;
+            *) pre=
+              notes="Install or update: see the README (curl -fsSL https://github.com/${{ github.repository }}/releases/latest/download/install.sh | sh, then kefir update for later versions)." ;;
+          esac
+          gh release create "$GITHUB_REF_NAME" --draft $pre --verify-tag --title "Kefir $v" --notes "$notes" \
+            kefir-darwin-arm64.tar.gz kefir-linux-x64.tar.gz SHA256SUMS install.sh

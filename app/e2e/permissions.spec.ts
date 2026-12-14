@@ -6,11 +6,11 @@ import { join } from 'node:path'
 
 const main = join(import.meta.dirname, '../out/main/index.js')
 const launch = (userData: string, env: Record<string, string> = {}) =>
-  electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData, ...env } })
+  electron.launch({ args: [main], env: { ...process.env, KEFIR_FAKE: '1', KEFIR_USER_DATA: userData, ...env } })
 const fake = (app: ElectronApplication, fn: string, arg?: unknown) =>
   app.evaluate((_e, [fn, arg]) => (globalThis as any).__fake__[fn as string](arg), [fn, arg] as const)
 const settingsOf = (dir: string) => JSON.parse(readFileSync(join(dir, 'settings.json'), 'utf8'))
-const firstRun = { YOGURT_FAKE_PERMISSIONS: 'unknown', YOGURT_FAKE_CALENDAR: 'notDetermined' }
+const firstRun = { KEFIR_FAKE_PERMISSIONS: 'unknown', KEFIR_FAKE_CALENDAR: 'notDetermined' }
 
 test('first run asks one thing at a time, then home; the next launch asks nothing', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
@@ -65,7 +65,7 @@ test('"Not now" on every step still reaches home, with open at login left off', 
 
 test('turned off before: the step opens System Settings instead', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
-  const app = await launch(dir, { YOGURT_FAKE_PERMISSIONS: 'denied', YOGURT_FAKE_CALENDAR: 'granted' })
+  const app = await launch(dir, { KEFIR_FAKE_PERMISSIONS: 'denied', KEFIR_FAKE_CALENDAR: 'granted' })
   try {
     const page = await app.firstWindow()
     await page.getByTestId('intro-next').click()
@@ -137,7 +137,7 @@ test('settings: granted permissions offer Manage, with open at login and theme c
 
 test('settings: your name, the Mac\'s full name until changed; cleared, it goes back to that', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
-  const app = await launch(dir, { YOGURT_FAKE_FULL_NAME: 'Dana Reyes' })
+  const app = await launch(dir, { KEFIR_FAKE_FULL_NAME: 'Dana Reyes' })
   try {
     const page = await app.firstWindow()
     await expect(page.getByTestId('home')).toBeVisible()
@@ -156,7 +156,7 @@ test('settings: your name, the Mac\'s full name until changed; cleared, it goes 
 
 test('music pauses while recording and plays again after, only if it was playing', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
-  const app = await launch(dir, { YOGURT_FAKE_MUSIC: '1' })
+  const app = await launch(dir, { KEFIR_FAKE_MUSIC: '1' })
   try {
     const page = await app.firstWindow()
     await expect(page.getByTestId('home')).toBeVisible()
@@ -230,7 +230,7 @@ test('the dock icon and a second launch bring back a closed main window with the
 
 test('the first run never asks about music, even with a player running', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
-  const app = await launch(dir, { ...firstRun, YOGURT_FAKE_PLAYER: '1' })
+  const app = await launch(dir, { ...firstRun, KEFIR_FAKE_PLAYER: '1' })
   try {
     const page = await app.firstWindow()
     await page.getByTestId('intro-next').click()
@@ -248,7 +248,7 @@ test('the first run never asks about music, even with a player running', async (
 
 test('quitting while recording plays the music again', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
-  const app = await launch(dir, { YOGURT_FAKE_MUSIC: '1' })
+  const app = await launch(dir, { KEFIR_FAKE_MUSIC: '1' })
   const page = await app.firstWindow()
   await expect(page.getByTestId('home')).toBeVisible()
   await fake(app, 'trayClick', 'new')
@@ -259,7 +259,7 @@ test('quitting while recording plays the music again', async () => {
 
 test('managed Macs and notifications already asked read plainly in Settings', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
-  const app = await launch(dir, { YOGURT_FAKE_PERMISSIONS: 'unknown', YOGURT_FAKE_MIC: 'restricted', YOGURT_FAKE_CALENDAR: 'granted' })
+  const app = await launch(dir, { KEFIR_FAKE_PERMISSIONS: 'unknown', KEFIR_FAKE_MIC: 'restricted', KEFIR_FAKE_CALENDAR: 'granted' })
   try {
     const page = await app.firstWindow()
     await page.getByTestId('intro-next').click()
@@ -282,7 +282,7 @@ test('managed Macs and notifications already asked read plainly in Settings', as
 
 test('names from calls: optional, asked with the Mac\'s own prompt once, then only System Settings turns it on', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
-  const app = await launch(dir, { YOGURT_FAKE_PERMISSIONS: 'granted', YOGURT_FAKE_NOTIFICATIONS: 'granted', YOGURT_FAKE_AX: 'denied' })
+  const app = await launch(dir, { KEFIR_FAKE_PERMISSIONS: 'granted', KEFIR_FAKE_NOTIFICATIONS: 'granted', KEFIR_FAKE_AX: 'denied' })
   try {
     const page = await app.firstWindow()
     await page.getByTestId('intro-next').click()
@@ -306,7 +306,7 @@ test('names from calls: optional, asked with the Mac\'s own prompt once, then on
 
 test('notifications asked once are not asked again', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
-  const app = await launch(dir, { YOGURT_FAKE_PERMISSIONS: 'granted', YOGURT_FAKE_NOTIFICATIONS: 'unknown' })
+  const app = await launch(dir, { KEFIR_FAKE_PERMISSIONS: 'granted', KEFIR_FAKE_NOTIFICATIONS: 'unknown' })
   try {
     const page = await app.firstWindow()
     await page.getByTestId('intro-next').click()
@@ -319,7 +319,7 @@ test('notifications asked once are not asked again', async () => {
 
 test('Accessibility is rechecked on return from Settings before continuing', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
-  const app = await launch(dir, { YOGURT_FAKE_PERMISSIONS: 'granted', YOGURT_FAKE_AX: 'denied' })
+  const app = await launch(dir, { KEFIR_FAKE_PERMISSIONS: 'granted', KEFIR_FAKE_AX: 'denied' })
   try {
     const page = await app.firstWindow()
     await page.getByTestId('intro-next').click()

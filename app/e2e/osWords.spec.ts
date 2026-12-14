@@ -8,7 +8,7 @@ import { join } from 'node:path'
 // Each computer's own words (forOs): a Mac keeps its text; Windows and Linux never read "Mac".
 const main = join(import.meta.dirname, '../out/main/index.js')
 const launch = (env: Record<string, string> = {}) =>
-  electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-e2e-')), ...env } })
+  electron.launch({ args: [main], env: { ...process.env, KEFIR_FAKE: '1', KEFIR_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-e2e-')), ...env } })
 
 const WORDS = {
   win32: { theme: 'Match Windows', login: 'Open Yogurt when Windows starts', tray: 'Show Yogurt in the notification area' },
@@ -18,7 +18,7 @@ const WORDS = {
 
 for (const platform of ['win32', 'linux', 'darwin'] as const) {
   test(`@everywhere on ${platform}: the first run and Settings say this computer's own words`, async () => {
-    const app = await launch({ YOGURT_FAKE_PLATFORM: platform, YOGURT_FAKE_PERMISSIONS: platform === 'darwin' ? 'granted' : 'unknown' })
+    const app = await launch({ KEFIR_FAKE_PLATFORM: platform, KEFIR_FAKE_PERMISSIONS: platform === 'darwin' ? 'granted' : 'unknown' })
     try {
       const page = await app.firstWindow()
       const mac = platform === 'darwin'

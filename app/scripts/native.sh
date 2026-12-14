@@ -1,18 +1,20 @@
 #!/bin/sh
-# Builds the Mac helpers (Apple Silicon) into resources/bin: yogurt-mac (calendar, mic apps, names from calls),
-# yogurt-audio (recording), yogurt-mcp (AI apps reading meetings), and whisper-server and parakeet-server (speech to text,
+# Builds the Mac helpers (Apple Silicon) into resources/bin: kefir-mac (calendar, mic apps, names from calls),
+# kefir-audio (recording), yogurt-mcp (AI apps reading meetings), and whisper-server and parakeet-server (speech to text,
 # built from a pinned whisper.cpp).
 # Skipped off a Mac, or when a helper is newer than its source.
 set -e
 [ "$(uname)" = "Darwin" ] || exit 0
 cd "$(dirname "$0")/.."
 mkdir -p resources/bin
-for name in yogurt-mac yogurt-audio yogurt-mcp; do
-  src=native/$name/main.swift
-  plist=native/$name/Info.plist
+# each source folder in native/ and the program it builds
+for pair in yogurt-mac:kefir-mac yogurt-audio:kefir-audio yogurt-mcp:yogurt-mcp; do
+  dir=${pair%%:*} name=${pair#*:}
+  src=native/$dir/main.swift
+  plist=native/$dir/Info.plist
   out=resources/bin/$name
   set -- "$src"
-  if [ "$name" = yogurt-mac ]; then set -- "$src" native/yogurt-mac/Clipboard.swift; fi
+  if [ "$name" = kefir-mac ]; then set -- "$src" native/yogurt-mac/Clipboard.swift; fi
   if [ -f "$out" ] && [ "$out" -nt "$src" ] && [ "$out" -nt "$plist" ] && [ "$out" -nt "${2:-$src}" ]; then continue; fi
   # the plist is embedded so the system's Calendar, Microphone and audio recording prompts have Yogurt's words.
   # 14.4: Core Audio process taps arrived in 14.2, their permission prompt in 14.4

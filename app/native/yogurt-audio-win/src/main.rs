@@ -1,9 +1,9 @@
 // Yogurt's recorder on Windows, speaking the same protocol as the Mac's (native/yogurt-audio/main.swift): the microphone
 // (WASAPI shared mode, no communications role, so the call app keeps its mic as it was) and the computer's sound
 // (the default output, plus the default communication device when it differs, where Teams plays calls (#167); process
-// loopback, every app except Yogurt, on YOGURT_AUDIO_LOOPBACK=process: it missed Teams, #35).
-//   yogurt-audio record --dir DIR [--part N --start-ms X] [--mic-muted] [--mic ID] [--speech LOCALE]
-//   yogurt-audio join --dir DIR | inspect --dir DIR | mic-devices | speech-locales | speech-install LOCALE
+// loopback, every app except Yogurt, on KEFIR_AUDIO_LOOPBACK=process: it missed Teams, #35).
+//   kefir-audio record --dir DIR [--part N --start-ms X] [--mic-muted] [--mic ID] [--speech LOCALE]
+//   kefir-audio join --dir DIR | inspect --dir DIR | mic-devices | speech-locales | speech-install LOCALE
 // Writes DIR/me.ogg and DIR/them.ogg (Opus 20 kb/s mono, 48 kHz), a page a second so a crash keeps what was recorded.
 // A restart after a crash is part N: DIR/me.N.ogg and DIR/them.N.ogg, whose file time starts at X; join stitches them.
 // File time is meeting time on both: gaps (startup, pause, device switches) are written as silence.
@@ -41,10 +41,10 @@ fn arg_value(args: &[String], name: &str) -> Option<String> {
 }
 
 fn testing() -> bool {
-    std::env::var("YOGURT_AUDIO_TEST").as_deref() == Ok("1")
+    std::env::var("KEFIR_AUDIO_TEST").as_deref() == Ok("1")
 }
 
-const USAGE: &str = "usage: yogurt-audio record --dir DIR [--part N --start-ms X] [--mic ID] [--speech LOCALE] | join --dir DIR | inspect --dir DIR | compact --dir DIR --out STAGING | decode FILE | mic-devices | speech-locales | speech-install LOCALE";
+const USAGE: &str = "usage: kefir-audio record --dir DIR [--part N --start-ms X] [--mic ID] [--speech LOCALE] | join --dir DIR | inspect --dir DIR | compact --dir DIR --out STAGING | decode FILE | mic-devices | speech-locales | speech-install LOCALE";
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
@@ -132,10 +132,10 @@ fn mic_devices() {
 /// the files are left as a crash leaves them.
 fn writer_probe(args: &[String]) {
     let (Some(output), Some(me), Some(them)) = (arg_value(args, "--dir"), arg_value(args, "--me"), arg_value(args, "--them")) else {
-        fail("writer-probe requires YOGURT_AUDIO_TEST=1 and fixture paths")
+        fail("writer-probe requires KEFIR_AUDIO_TEST=1 and fixture paths")
     };
     if !testing() {
-        fail("writer-probe requires YOGURT_AUDIO_TEST=1 and fixture paths");
+        fail("writer-probe requires KEFIR_AUDIO_TEST=1 and fixture paths");
     }
     let dir = PathBuf::from(output);
     let _ = std::fs::create_dir_all(&dir);
@@ -183,7 +183,7 @@ fn writer_probe(args: &[String]) {
 /// A fresh folder for one test
 #[cfg(test)]
 pub fn testdir(name: &str) -> PathBuf {
-    let d = std::env::temp_dir().join("yogurt-audio-tests").join(format!("{name}-{}", std::process::id()));
+    let d = std::env::temp_dir().join("kefir-audio-tests").join(format!("{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d

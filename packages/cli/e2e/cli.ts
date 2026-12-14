@@ -18,7 +18,7 @@ const cli = join(__dirname, 'kefir.js')
 
 const profile = mkdtempSync(join(tmpdir(), 'kefir-cli-e2e-'))
 const files = mkdtempSync(join(tmpdir(), 'kefir-cli-out-'))
-const env = { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: profile, KEFIR_LANGUAGES: 'en-US', KEFIR_NO_UPDATE_CHECK: '1' }
+const env = { ...process.env, KEFIR_FAKE: '1', KEFIR_USER_DATA: profile, KEFIR_LANGUAGES: 'en-US', KEFIR_NO_UPDATE_CHECK: '1' }
 
 type Run = { code: number; out: string; err: string }
 function kefir(args: string[], lang?: string): Promise<Run> {

@@ -89,7 +89,7 @@ beforeEach(async () => {
   vi.useFakeTimers()
   state.cursor = { x: 500, y: 400 }
   state.displays = [display(1, 0, 0, 1200, 800), display(2, -1000, -200, 1000, 900)]
-  vi.stubEnv('YOGURT_BACKGROUND', '0')
+  vi.stubEnv('KEFIR_BACKGROUND', '0')
   vi.resetModules(); state.handlers.clear(); state.windows.length = 0
   state.notifications.length = 0; state.fake = false; state.stopPending = false; state.supported = true
   state.finished.mockReset().mockResolvedValue(); open.mockReset(); stop.mockReset(); onScreenChanged.mockReset()
@@ -417,7 +417,7 @@ describe('finished meeting notifications', () => {
   })
   it.each(['fake', 'background', 'unsupported'] as const)('does not deliver a native notification in %s mode', async (mode) => {
     if (mode === 'background') {
-      vi.stubEnv('YOGURT_BACKGROUND', '1'); vi.resetModules()
+      vi.stubEnv('KEFIR_BACKGROUND', '1'); vi.resetModules()
       const { createWidget } = await import('../src/main/widget')
       widget = createWidget({ open, stop: vi.fn(), foreground: () => false, platform: 'darwin' })
       state.start!({ id: 'meeting', title: 'Review', startedAt: 0 })

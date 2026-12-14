@@ -47,7 +47,7 @@ describe('deleting only a recording', () => {
     expect(s.store.notes(s.m.id)).toEqual(notes)
     expect(trackFile(s.dir, 'me', ['m4a', 'wav', 'ogg'])).toBeNull()
     const handle = createAudioHandler({ dirOf: () => s.dir, known: () => true, ready: async () => {}, exts: ['m4a'] })
-    expect((await handle(new Request(`yogurt-audio://${s.m.id}/me`))).status).toBe(404)
+    expect((await handle(new Request(`kefir-audio://${s.m.id}/me`))).status).toBe(404)
     expect(await s.remove()).toBe('deleted')
   })
   it('never deletes without a saved transcript, even with typed notes and a summary', async () => {

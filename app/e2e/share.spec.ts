@@ -9,7 +9,7 @@ const zoom = { bundleId: 'us.zoom.xos', name: 'zoom.us' }
 
 async function launch(env: Record<string, string> = {}) {
   const userData = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
-  const app = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData, ...env } })
+  const app = await electron.launch({ args: [main], env: { ...process.env, KEFIR_FAKE: '1', KEFIR_USER_DATA: userData, ...env } })
   const page = await app.firstWindow()
   await expect(page.getByTestId('home')).toBeVisible()
   return { app, page }
@@ -133,7 +133,7 @@ test('Share opens one menu for the link dialog, text and HTML notes, transcript,
 
 test('Download a copy writes the title, notes and transcript to the file the save step gives', async () => {
   const file = join(mkdtempSync(join(tmpdir(), 'yogurt-export-')), 'out.md')
-  const { app, page } = await launch({ YOGURT_EXPORT_PATH: file })
+  const { app, page } = await launch({ KEFIR_EXPORT_PATH: file })
   try {
     await finished(app, page)
     // The auto-title is a separate job after notes finish; compare one settled snapshot.
@@ -155,7 +155,7 @@ test('Download a copy writes the title, notes and transcript to the file the sav
 
 test('while the summary is being written, copy and export are disabled and the shortcut explains why', async () => {
   const file = join(mkdtempSync(join(tmpdir(), 'yogurt-export-')), 'out.md')
-  const { app, page } = await launch({ YOGURT_EXPORT_PATH: file, YOGURT_FAKE_LLM_MS: '500' })
+  const { app, page } = await launch({ KEFIR_EXPORT_PATH: file, KEFIR_FAKE_LLM_MS: '500' })
   try {
     // This app must never touch the clipboard; other apps may use the system clipboard during the test.
     await app.evaluate(({ clipboard }) => {

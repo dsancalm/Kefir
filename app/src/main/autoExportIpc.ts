@@ -7,7 +7,7 @@ import type { AutoExportState } from '../shared/types'
 
 /**
  * Settings → Backup's "Save a copy of each meeting to a folder". The folder always comes from the system's own folder
- * panel (tests name it with YOGURT_AUTO_EXPORT_PATH); the window only says on, off, change, open or save earlier ones.
+ * panel (tests name it with KEFIR_AUTO_EXPORT_PATH); the window only says on, off, change, open or save earlier ones.
  */
 export function hookAutoExport(d: { settingsFile: string; indexFile: string; store: Parameters<typeof createAutoExporter>[0]['store']
   window: () => BrowserWindow | undefined; credit: () => boolean; busy: (id: string) => boolean; audio: Parameters<typeof createAutoExporter>[0]['audio']; everyMs?: number }) {
@@ -23,7 +23,7 @@ export function hookAutoExport(d: { settingsFile: string; indexFile: string; sto
     return { on, folder: s.autoExportFolder ?? null, failed: on && exporter.status().failed, offerEarlier: on && s.autoExportAsked !== s.autoExportFolder, audio: !!s.autoExportAudio }
   }
   const pick = async (): Promise<string | undefined> => {
-    if (isFake()) return process.env.YOGURT_AUTO_EXPORT_PATH
+    if (isFake()) return process.env.KEFIR_AUTO_EXPORT_PATH
     const opts = { title: t('Choose a folder for your meetings'), buttonLabel: t('Choose'), defaultPath: settings().autoExportFolder, properties: ['openDirectory' as const, 'createDirectory' as const] }
     const win = d.window()
     const r = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)

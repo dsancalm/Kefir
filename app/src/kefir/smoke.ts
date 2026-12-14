@@ -1,10 +1,10 @@
 /**
- * Kefir, phase 2: Yogurt's meeting core in plain Node, without Electron. In fake mode (YOGURT_FAKE=1) it records a
+ * Kefir, phase 2: Yogurt's meeting core in plain Node, without Electron. In fake mode (KEFIR_FAKE=1) it records a
  * meeting (the e2e fixtures, played as the mic and the call), transcribes the recording once it stops, writes the notes,
  * and checks all of it is in the SQLite database. Then it starts the real notes engine worker (child_process.fork)
  * and asks it what graphics it can use. The wiring is index.ts's, cut down to a meeting.
- *   pnpm -C app exec vite build -c kefir.vite.config.ts && YOGURT_FAKE=1 node app/out/kefir/smoke.js
- * Exits 0 when every check passes. YOGURT_USER_DATA keeps the profile there; by default it is a temporary folder.
+ *   pnpm -C app exec vite build -c kefir.vite.config.ts && KEFIR_FAKE=1 node app/out/kefir/smoke.js
+ * Exits 0 when every check passes. KEFIR_USER_DATA keeps the profile there; by default it is a temporary folder.
  */
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -35,12 +35,12 @@ const until = async (ms: number, what: string, done: () => boolean) => {
 }
 
 async function main() {
-  if (!isFake()) throw new Error('Only fake mode for now: run with YOGURT_FAKE=1')
-  // without Electron, and without YOGURT_USER_DATA: Kefir's own profile, not Yogurt's
-  const own = process.env.YOGURT_USER_DATA === undefined
+  if (!isFake()) throw new Error('Only fake mode for now: run with KEFIR_FAKE=1')
+  // without Electron, and without KEFIR_USER_DATA: Kefir's own profile, not Yogurt's
+  const own = process.env.KEFIR_USER_DATA === undefined
   if (own) {
     check(/[/\\](Kefir|kefir)$/.test(userDataDir()), `outside Electron the profile is Kefir's (${userDataDir()})`)
-    process.env.YOGURT_USER_DATA = mkdtempSync(join(tmpdir(), 'kefir-smoke-'))
+    process.env.KEFIR_USER_DATA = mkdtempSync(join(tmpdir(), 'kefir-smoke-'))
   }
   const profile = userDataDir()
   console.log(`profile: ${profile}`)
@@ -54,7 +54,7 @@ async function main() {
   const settingsFile = join(profile, 'settings.json')
   // Kefir v1 transcribes when the meeting ends, from the recording
   updateSettings(settingsFile, { transcriptionTiming: 'after-call' })
-  const store = openStore(join(profile, 'yogurt.db'))
+  const store = openStore(join(profile, 'kefir.db'))
   const meetingDir = (id: string) => join(profile, 'meetings', id)
   initMeetings(store, () => loadSettings(settingsFile))
   const warnings: string[] = []
@@ -106,7 +106,7 @@ async function main() {
   check(written.length > 0, 'the notes were written')
   store.db.close()
   // the database on disk has it all, read back by a fresh connection
-  const again = openStore(join(profile, 'yogurt.db'))
+  const again = openStore(join(profile, 'kefir.db'))
   check(again.meeting(meeting.id)?.state === 'done', `SQLite has the meeting, done (${again.meeting(meeting.id)?.state})`)
   check(again.segments(meeting.id).length === lines.length && again.notes(meeting.id).enhanced === written, 'SQLite has its transcript and notes')
   again.db.close()

@@ -11,7 +11,7 @@ const upgrade: SetupState = { ...ready, notesUpgradeDownloading: true, notesUpgr
 
 async function launch(root = mkdtempSync(join(tmpdir(), 'yogurt-ai-titlebar-')), notesMs = '0') {
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
-    ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: root, YOGURT_FAKE_NOTES_MODEL_MS: notesMs,
+    ...process.env, KEFIR_FAKE: '1', KEFIR_USER_DATA: root, KEFIR_FAKE_NOTES_MODEL_MS: notesMs,
   } })
   const page = await app.firstWindow()
   await expect(page.getByTestId('home')).toBeVisible()

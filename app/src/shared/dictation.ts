@@ -88,7 +88,7 @@ export function acceleratorOf(e: { key: string; code: string; metaKey: boolean; 
 }
 
 /** An accelerator as the keys a person sees: ⌘⇧Space on a Mac, Ctrl+Shift+Space elsewhere */
-/** Keys that are a shortcut alone on a Mac, watched by the helper (yogurt-mac fn-watch KEY) rather than registered */
+/** Keys that are a shortcut alone on a Mac, watched by the helper (kefir-mac fn-watch KEY) rather than registered */
 const SOLO_KEYS: Record<string, string> = { Fn: 'fn', RightShift: 'right-shift', RightOption: 'right-option', RightCommand: 'right-command', RightControl: 'right-control' }
 export const soloKeyOf = (shortcut: string): string | undefined => SOLO_KEYS[shortcut]
 const RIGHT: Record<string, string> = { ShiftRight: 'RightShift', AltRight: 'RightOption', MetaRight: 'RightCommand', ControlRight: 'RightControl' }

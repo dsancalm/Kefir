@@ -8,7 +8,7 @@ const env = {}
 describe('why Yogurt started (#147)', () => {
   it('is an AI app when its yogurt-mcp says so', () => {
     expect(startReason({ argv: ['Yogurt.exe', '--hidden', AI_APP_ARG], env })).toBe('ai-app')
-    expect(startReason({ argv: ['Yogurt'], env: { YOGURT_STARTED_BY: 'ai-app' } })).toBe('ai-app')
+    expect(startReason({ argv: ['Yogurt'], env: { KEFIR_STARTED_BY: 'ai-app' } })).toBe('ai-app')
   })
   it('is an AI app when an older yogurt-mcp started it with only --hidden (Linux can see the parent)', () => {
     expect(startReason({ argv: ['yogurt', '--hidden'], env, parent: 'yogurt-mcp' })).toBe('ai-app')

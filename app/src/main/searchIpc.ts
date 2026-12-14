@@ -33,7 +33,7 @@ export function hookSearch(store: Store, thread?: ReturnType<typeof searchThread
   ipcMain.handle('search:query', async (_e, q: unknown, folder: unknown, people: unknown) => {
     if (typeof q !== 'string' || folder !== undefined && !isId(folder)) return []
     const query = q.slice(0, 200)
-    if (isFake() && process.env.YOGURT_FAKE_SEARCH_SLOW === '1' && query.trim().length <= 4) await new Promise(r => setTimeout(r, 1000))
+    if (isFake() && process.env.KEFIR_FAKE_SEARCH_SLOW === '1' && query.trim().length <= 4) await new Promise(r => setTimeout(r, 1000))
     return thread ? thread(query, folder, people, searchLocale()) : paletteSearch(store, query, folder, people, searchLocale())
   })
   ipcMain.handle('search:page', (_e, request: unknown) => {

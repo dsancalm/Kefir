@@ -8,7 +8,7 @@ const main = join(import.meta.dirname, '../out/main/index.js')
 test('first run: progress while the models arrive, then the home screen', async () => {
   const userData = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
   // slow enough to see the bar (only the speech model is waited for)
-  const app = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData, YOGURT_FAKE_STEP_MS: '500' } })
+  const app = await electron.launch({ args: [main], env: { ...process.env, KEFIR_FAKE: '1', KEFIR_USER_DATA: userData, KEFIR_FAKE_STEP_MS: '500' } })
   try {
     const page = await app.firstWindow()
     await expect(page.getByTestId('onboarding')).toBeVisible()
@@ -28,7 +28,7 @@ test('first run: progress while the models arrive, then the home screen', async 
 
 test('with fake downloads setup finishes by itself, and the second launch goes straight to home', async () => {
   const userData = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
-  const env = { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData }
+  const env = { ...process.env, KEFIR_FAKE: '1', KEFIR_USER_DATA: userData }
   for (let i = 0; i < 2; i++) {
     const app = await electron.launch({ args: [main], env })
     try {
@@ -41,7 +41,7 @@ test('with fake downloads setup finishes by itself, and the second launch goes s
 test('first run records as soon as speech and speakers are in; notes say they are getting ready, then write themselves once the notes model lands', async () => {
   const userData = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
   // the notes model takes its time: everything else is quick; it lands well after the meeting and the question, however slow the machine
-  const app = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData, YOGURT_FAKE_NOTES_MODEL_MS: '40000' } })
+  const app = await electron.launch({ args: [main], env: { ...process.env, KEFIR_FAKE: '1', KEFIR_USER_DATA: userData, KEFIR_FAKE_NOTES_MODEL_MS: '40000' } })
   try {
     const page = await app.firstWindow()
     await expect(page.getByTestId('home')).toBeVisible({ timeout: 10_000 })
@@ -68,16 +68,16 @@ test('first run records as soon as speech and speakers are in; notes say they ar
 // ---- the launch screen, the intro, each permission step, Finish setup and the recording's own message ----
 
 const launchWith = (userData: string, env: Record<string, string> = {}) =>
-  electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData, ...env } })
+  electron.launch({ args: [main], env: { ...process.env, KEFIR_FAKE: '1', KEFIR_USER_DATA: userData, ...env } })
 const fake = (app: ElectronApplication, fn: string, arg?: unknown) =>
   app.evaluate((_e, [fn, arg]) => (globalThis as any).__fake__[fn as string](arg), [fn, arg] as const)
 const settingsOf = (dir: string) => JSON.parse(readFileSync(join(dir, 'settings.json'), 'utf8'))
-const firstRun = { YOGURT_FAKE_PERMISSIONS: 'unknown', YOGURT_FAKE_CALENDAR: 'notDetermined' }
+const firstRun = { KEFIR_FAKE_PERMISSIONS: 'unknown', KEFIR_FAKE_CALENDAR: 'notDetermined' }
 const focus = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('focus')))
 
 test('a slow start shows the launch screen until Yogurt is ready, then goes', async () => {
   const userData = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
-  const app = await launchWith(userData, { YOGURT_FAKE_BOOT_MS: '2000' })
+  const app = await launchWith(userData, { KEFIR_FAKE_BOOT_MS: '2000' })
   try {
     const page = await app.firstWindow()
     await expect(page.getByTestId('boot-screen')).toBeVisible()
@@ -190,7 +190,7 @@ test('every permission step leads with what it gives, Allow asks the Mac, and Ac
 
 test('turned off before: the step says so, opens System Settings with the guide, notices it on return, and can reopen Yogurt', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
-  const app = await launchWith(dir, { YOGURT_FAKE_PERMISSIONS: 'denied', YOGURT_FAKE_CALENDAR: 'granted' })
+  const app = await launchWith(dir, { KEFIR_FAKE_PERMISSIONS: 'denied', KEFIR_FAKE_CALENDAR: 'granted' })
   try {
     const page = await app.firstWindow()
     await page.getByTestId('intro-next').click()
@@ -304,7 +304,7 @@ test('"Not now" everywhere: home lists what is missing, essentials first, and ca
 test('starting a recording without the mic says so under the note, with a button that turns it on; one never asked is asked then', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
   // the mic was turned off; call audio was put off in the first run
-  const app = await launchWith(dir, { YOGURT_FAKE_PERMISSIONS: 'granted', YOGURT_FAKE_MIC: 'denied' })
+  const app = await launchWith(dir, { KEFIR_FAKE_PERMISSIONS: 'granted', KEFIR_FAKE_MIC: 'denied' })
   try {
     const page = await app.firstWindow()
     await page.getByTestId('intro-next').click()
@@ -329,7 +329,7 @@ test('starting a recording without the mic says so under the note, with a button
 
 test('a "no" at the Mac\'s prompt when recording starts says so too', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
-  const app = await launchWith(dir, { YOGURT_FAKE_PERMISSIONS: 'granted', YOGURT_FAKE_ANSWER: 'deny' })
+  const app = await launchWith(dir, { KEFIR_FAKE_PERMISSIONS: 'granted', KEFIR_FAKE_ANSWER: 'deny' })
   try {
     const page = await app.firstWindow()
     // nothing to ask: the intro, then home

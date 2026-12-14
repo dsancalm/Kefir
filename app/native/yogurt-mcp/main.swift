@@ -12,7 +12,7 @@ signal(SIGPIPE, SIG_IGN)
 func fail(_ s: String) -> Never { FileHandle.standardError.write((s + "\n").data(using: .utf8)!); exit(1) }
 
 let env = ProcessInfo.processInfo.environment
-let profile = env["YOGURT_USER_DATA"] ?? (NSHomeDirectory() + "/Library/Application Support/Yogurt")
+let profile = env["KEFIR_USER_DATA"] ?? (NSHomeDirectory() + "/Library/Application Support/Yogurt")
 let path = profile + "/mcp.sock"
 /// Yogurt leaves this in the profile when the person quits it, and removes it when they open it again (#147)
 let quitMarker = profile + "/" + "quit-by-user"
@@ -52,7 +52,7 @@ func waitForYogurt(tries: Int) -> Int32? {
 }
 
 var fd = connectOnce()
-if fd == nil && env["YOGURT_MCP_NO_LAUNCH"] == nil {
+if fd == nil && env["KEFIR_MCP_NO_LAUNCH"] == nil {
   // the person quit Yogurt: an AI app doesn't bring it back until they open it themselves (#147)
   if quitByPerson() { fail("Yogurt is closed. Open Yogurt to use your meetings.") }
   // -g: in the background, so starting a chat never pulls Yogurt in front; --hidden: and Yogurt opens no window (#54)

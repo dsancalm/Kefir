@@ -12,7 +12,7 @@ test.skip(process.platform === 'linux', 'dictation is Mac and Windows only')
 
 test('dictation is off until turned on, keeps the shortcut picked, and lists what was dictated', async () => {
   const userData = mkdtempSync(join(tmpdir(), 'yogurt-dictation-'))
-  const app = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData } })
+  const app = await electron.launch({ args: [main], env: { ...process.env, KEFIR_FAKE: '1', KEFIR_USER_DATA: userData } })
   const page = await app.firstWindow()
   try {
     await expect(page.getByTestId('home')).toBeVisible()

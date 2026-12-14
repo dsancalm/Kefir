@@ -5,7 +5,7 @@ import { join } from 'node:path'
 
 async function launch() {
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
-    ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-start-')),
+    ...process.env, KEFIR_FAKE: '1', KEFIR_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-start-')),
   } })
   const page = await app.firstWindow()
   await expect(page.getByTestId('home')).toBeVisible()
@@ -44,7 +44,7 @@ test('a live event resumes the same note from the title bar and menu, keeping th
     await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', 'recording')
     const id = await meetingId(page)
     await expect.poll(() => page.evaluate(id => window.yogurt.transcript.get(id).then(lines => lines.length), id), { timeout: 20_000 }).toBeGreaterThan(0)
-    await app.evaluate(() => { process.env.YOGURT_FAKE_LLM_MS = '120' })
+    await app.evaluate(() => { process.env.KEFIR_FAKE_LLM_MS = '120' })
     await stop(page)
     await expect.poll(() => page.evaluate(id => window.yogurt.notes.get(id).then(notes => notes.status), id)).toBe('writing')
     await page.getByTestId('note-summary-tab').click()
@@ -56,7 +56,7 @@ test('a live event resumes the same note from the title bar and menu, keeping th
     await page.getByTestId('new-note').click()
     await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', 'recording')
     await expect(page.getByTestId('summary-stop')).toHaveCount(0)
-    await app.evaluate(() => { process.env.YOGURT_FAKE_LLM_MS = '1' })
+    await app.evaluate(() => { process.env.KEFIR_FAKE_LLM_MS = '1' })
     expect(await meetingId(page)).toBe(id)
     await expect(page.getByTestId('resume-confirm')).toHaveCount(0)
     await expect(page.getByTestId('note-transcript-toggle')).toHaveAttribute('aria-selected', 'true')

@@ -2,7 +2,7 @@
 
 # kefir, Kefir's command line
 
-`kefir` (`packages/cli`) is how you use Kefir. It talks only to [kefird](daemon.md), the daemon that records, transcribes and summarizes. Until Kefir has releases (phase 5) it runs from the repository:
+`kefir` (`packages/cli`) is how you use Kefir. It talks only to [kefird](daemon.md), the daemon that records, transcribes and summarizes. It is installed with `install.sh` (see the [README](../../README.md#install)); from the repository it runs like this:
 
 ```sh
 pnpm -C app native                                    # the native helpers, once
@@ -30,7 +30,7 @@ kefir show <id>
 | `kefir backup export <file.zip>` / `import <file.zip>` | A backup in Yogurt's format (a recording must be stopped first). kefird reads and writes the file: on a Mac, as a service it may need access to Desktop, Documents or Downloads; your home folder always works. |
 | `kefir daemon start\|stop\|status\|logs [-n 100]` | kefird in the background. `start` uses the service when it is installed (and starts kefird by hand when the service can't be started). `stop` returns once kefird has saved the recording and exited; a kefird that does not answer gets `SIGTERM`. |
 | `kefir daemon install\|uninstall` | kefird as a login service: launchd on macOS, `systemd --user` on Linux. An install that fails leaves nothing behind. |
-| `kefir update [--check]` | Asks GitHub Releases for a newer Kefir. Installing it from here comes with the releases (phase 5); until then, when there is a newer one, it gives its release page and exits 1. |
+| `kefir update [--check \| --to <version>]` | Installs the newest release from GitHub over a Kefir that `install.sh` installed: downloads this computer's package, checks it against the release's `SHA256SUMS`, unpacks it into `~/.kefir/versions/<version>` and tries it, then switches `~/.kefir/current` to it and starts kefird again on it (rewriting its service when installed as one). Nothing changes if the download, the check or the trial fails, and it refuses (exit 1) while a meeting is being recorded. A kefird installed as a service keeps the profile and settings it was installed with. The version before is kept. `--to <version>` installs that version instead, newer or older (a beta, or back to a release, after kefird saves a backup of the meetings in `~/.kefir/backups`). `--check` only asks (through kefird). See [release.md](release.md). |
 | `kefir doctor` | Checks Node, the profile, kefird, the helpers, the macOS microphone and call-audio permissions, the microphones and the models, and says how to fix what fails. |
 | `kefir --version` | The version, and the licence of every model Kefir downloads. |
 

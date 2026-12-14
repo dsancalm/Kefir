@@ -45,6 +45,7 @@ import { platformOf } from '../../../app/src/shared/platform'
 import { matchLocale } from '../../../app/src/shared/i18n'
 import type { Track } from '../../../app/src/main/capture'
 import { retrySetup } from './setupRetry'
+import { asKefir } from './brand'
 import { defaultSpoken, settingsFile as settingsOf, speakersOn, systemLanguages } from './config'
 
 export type Core = ReturnType<typeof createCore>
@@ -87,7 +88,7 @@ export function createCore(o: { profile: string; workerDir: string }) {
     upgradePreference: { load: () => settings().notesUpgradeSkipped === true, save: (skipped) => { updateSettings(settingsFile, { notesUpgradeSkipped: skipped }) } },
     getHardware: isFake() ? () => fakeHardware(platform) : async () => toHardware(await readSysInfo(profile), process.platform === 'darwin' ? undefined : await probeGpu()),
     getCatalog: async () => loadCatalog({ bundled: bundledCatalog, licenses }),
-    download: isFake() ? fakeDownloadDeps({ stepMs: Number(process.env.YOGURT_FAKE_STEP_MS ?? 5) }) : downloadDeps(),
+    download: isFake() ? fakeDownloadDeps({ stepMs: Number(process.env.KEFIR_FAKE_STEP_MS ?? 5) }) : downloadDeps(),
     ...(isFake() ? { sha256Override: 'FAKE' } : {}),
     ...(platform === 'darwin' ? {} : { speed: { ...speedStore(speedFile), measure: isFake() ? fakeMeasure() : (model: string, m?: { cpu?: boolean }) => measureSpeed(model, { binary: whisperServerPath(), vadModel: vadModelPath(), clip: speedClipPath() ?? '', cpu: m?.cpu, pidFile: timingPid }) } }),
     parakeet: {
@@ -110,14 +111,14 @@ export function createCore(o: { profile: string; workerDir: string }) {
   const retrying = retrySetup(setup, { stopped: () => finishing })
   /** shutting down: nothing new starts (a transcript, a notes job), as Yogurt's `finishing` */
   let finishing = false
-  const store = openStore(join(profile, 'yogurt.db'))
+  const store = openStore(join(profile, 'kefir.db'))
   store.markInterrupted()
   initMeetings(store, settings)
   const me = () => settings().myName?.trim() || (isFake() ? 'Sam Rivera' : macFullName())
   setOwnerName(me)
 
   // the notes model: one job at a time, recording first; loaded when needed
-  const smallMac = isFake() ? process.env.YOGURT_FAKE_SMALL_MAC === '1' : isSmallMac(os.totalmem())
+  const smallMac = isFake() ? process.env.KEFIR_FAKE_SMALL_MAC === '1' : isSmallMac(os.totalmem())
   const memory = notesMemory(smallMac)
   const model = createNotesModel({ engine, modelPath: () => setup.notesPath(), onLoaded: (path) => setup.notesModelLoaded(path), contextSize: memory.contextSize, ...(memory.releaseSpeech ? { beforeLoad: releaseIdleSpeech } : {}) })
   const queue = createQueue({ recording: () => !!activeMeeting() || finishing, smallMac, idleMs: memory.idleMs, backlogMs: transcriptionBacklogMs, onIdle: async () => { await model.unload().catch((e) => console.error('letting the notes model go failed', e)) }, modelReady: () => !!setup.notesPath() })
@@ -142,10 +143,10 @@ export function createCore(o: { profile: string; workerDir: string }) {
   })
 
   // who is who by voice, once a meeting is over (a room on one mic): Yogurt's voice model, downloaded once setup is done
-  const speakersApart = () => speakersOn(settings()) && (!isFake() || process.env.YOGURT_FAKE_VOICES === '1')
+  const speakersApart = () => speakersOn(settings()) && (!isFake() || process.env.KEFIR_FAKE_VOICES === '1')
   const voicesModel = voiceModel({ item: bundledCatalog.voices, dir: modelsFolder(), download: isFake() ? fakeDownloadDeps() : downloadDeps(), on: speakersApart, ready: () => !isFake() && setup.state.phase === 'ready' })
   const voices = hookVoices({
-    store, queue, on: speakersApart, model: voicesModel.path, myNames: () => [me()], off: isFake() && process.env.YOGURT_FAKE_VOICES !== '1', fake: isFake(),
+    store, queue, on: speakersApart, model: voicesModel.path, myNames: () => [me()], off: isFake() && process.env.KEFIR_FAKE_VOICES !== '1', fake: isFake(),
     trackFile: (id, track) => trackFile(meetingDir(id), track, audioKinds),
     passed: passedMeetings(join(profile, 'voices-passed.json')),
     meetings: () => store.meetings({ limit: 1000 }).filter((m) => m.state === 'stopped' || m.state === 'done').map((m) => m.id),
@@ -215,7 +216,7 @@ export function createCore(o: { profile: string; workerDir: string }) {
   return {
     store, setup, voicesModel, settingsFile,
     /** the models' state; 'idle' until the first recording needs them (nothing is checked or downloaded before) */
-    models: () => setupStarted ? setup.state : { phase: 'idle' as const },
+    models: () => setupStarted ? asKefir(setup.state) : { phase: 'idle' as const },
     /** a meeting being recorded, or null */
     active: activeMeeting,
     /** starts recording (the models start downloading the first time) */

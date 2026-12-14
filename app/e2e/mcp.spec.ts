@@ -13,7 +13,7 @@ const fake = <T>(app: ElectronApplication, fn: string, arg?: unknown): Promise<T
 
 /** an AI app: starts yogurt-mcp as Claude would and talks MCP to it, one JSON message a line */
 function aiApp(userData: string) {
-  const child: ChildProcessWithoutNullStreams = spawn(helper, [], { env: { ...process.env, YOGURT_USER_DATA: userData, YOGURT_MCP_NO_LAUNCH: '1' } })
+  const child: ChildProcessWithoutNullStreams = spawn(helper, [], { env: { ...process.env, KEFIR_USER_DATA: userData, KEFIR_MCP_NO_LAUNCH: '1' } })
   const replies = new Map<number, unknown>()
   let buf = '', next = 1
   child.stdout.setEncoding('utf8')
@@ -33,7 +33,7 @@ function aiApp(userData: string) {
 
 test('an AI app on this Mac reads meetings through yogurt-mcp only once Settings allows it, and Settings shows it connected', async () => {
   const userData = mkdtempSync(join(tmpdir(), 'yogurt-mcp-'))
-  const app = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData } })
+  const app = await electron.launch({ args: [main], env: { ...process.env, KEFIR_FAKE: '1', KEFIR_USER_DATA: userData } })
   const page = await app.firstWindow()
   const ai = aiApp(userData)
   try {

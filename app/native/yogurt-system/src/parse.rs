@@ -1,9 +1,9 @@
-//! Pure parts of yogurt-system, kept apart from the OS calls so they are tested on every runner.
+//! Pure parts of kefir-system, kept apart from the OS calls so they are tested on every runner.
 
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 
-/** One app on the mic, as `yogurt-mac mic-apps` prints it: {"bundleId","name","pid"} */
+/** One app on the mic, as `kefir-mac mic-apps` prints it: {"bundleId","name","pid"} */
 #[derive(Debug, Clone, PartialEq)]
 pub struct MicApp {
     pub bundle_id: String,

@@ -1,4 +1,4 @@
-//! The accessibility tree of a call app, read through AT-SPI on Linux: what yogurt-mac copies with AX on a Mac.
+//! The accessibility tree of a call app, read through AT-SPI on Linux: what kefir-mac copies with AX on a Mac.
 //! Read-only: nothing is clicked or changed in the app. The tree is cut at a depth and a node budget, like the Mac's.
 
 use std::collections::HashMap;
