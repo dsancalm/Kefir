@@ -1,18 +1,22 @@
 Kefir is a derivative of Yogurt (https://github.com/FrigadeHQ/yogurt) by Frigade,
 which is licensed under the MIT License. Each part of this repository keeps the
-licence of whoever wrote it:
+licence of where it comes from:
 
-- Yogurt's code is under the MIT License below only, as in Yogurt's repository:
-  every file and line that comes from Yogurt's repository, including what later
-  merges of Yogurt bring in.
+- Yogurt's code is under the licence Yogurt's repository gives it, which at the
+  time of the fork is the MIT License below only: every file and line that comes
+  from Yogurt's repository, including what later merges of Yogurt bring in.
 
 - What Kefir adds is under the MIT License below together with the Commons Clause
   License Condition v1.0: what the commits in this repository that are not in
-  Yogurt's history add or change (in a merge of Yogurt, only Kefir's own conflict
-  resolutions). Today that is the folders packages/cli, packages/daemon,
-  app/src/kefir and docs/kefir; the files app/kefir.vite.config.ts,
-  app/src/main/resources.ts, app/test/kefirCore.test.ts, .gitattributes and
-  .github/workflows/kefir-ci.yml; and Kefir's edits to Yogurt's files.
+  Yogurt's history add or change (in a merge of Yogurt, only the changes Kefir
+  itself makes in the merge). Today that is the folders packages/cli,
+  packages/daemon, app/src/kefir and docs/kefir; the files
+  app/kefir.vite.config.ts, app/src/main/resources.ts, app/test/kefirCore.test.ts,
+  .gitattributes and .github/workflows/kefir-ci.yml; and Kefir's edits to
+  Yogurt's files.
+
+Where Yogurt's code is copied into a file Kefir added, the copied code keeps
+Yogurt's licence only; the Commons Clause covers the rest of that file.
 
 Third-party material in this repository keeps its own licence (see
 THIRD_PARTY_NOTICES.md).
@@ -27,7 +31,7 @@ Without limiting other conditions in the License, the grant of rights under the 
 
 For purposes of the foregoing, "Sell" means practicing any or all of the rights granted to you under the License to provide to third parties, for a fee or other consideration (including without limitation fees for hosting or consulting/ support services related to the Software), a product or service whose value derives, entirely or substantially, from the functionality of the Software. Any license notice or attribution required by the License must also include this Commons Clause License Condition notice.
 
-Software: Kefir's additions to Yogurt, as listed at the top of this file
+Software: Kefir's additions to Yogurt, as defined at the top of this file
 
 License: MIT
 
