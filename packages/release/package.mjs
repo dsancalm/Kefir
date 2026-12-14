@@ -182,14 +182,20 @@ if (links.length) fail(`the package has links in it: ${links.slice(0, 5).join(',
 // 6. it runs: the command answers with this version, and the native parts load with the Node inside
 const node = join(root, 'node', 'bin', 'node')
 // the speech servers start from the package (on Linux their libraries sit next to them)
-for (const h of ['parakeet-server', 'whisper-server']) if (existsSync(join(binOut, h))) run(join(binOut, h), ['--help'], { stdio: ['ignore', 'ignore', 'pipe'] })
+// (--help's exit code is not the point: that they start, find their libraries and print their usage)
+for (const h of ['parakeet-server', 'whisper-server']) {
+  if (!existsSync(join(binOut, h))) continue
+  const r = spawnSync(join(binOut, h), ['--help'], { encoding: 'utf8', timeout: 60_000 })
+  if (r.error || r.signal || !/usage/i.test(`${r.stdout}${r.stderr}`)) fail(`${h} does not start from the package: ${r.error?.message ?? r.signal ?? `${r.stdout}${r.stderr}`.slice(0, 500)}`)
+}
 const said = JSON.parse(run(join(root, 'bin', 'kefir'), ['--version', '--json'])).version
 if (said !== version) fail(`bin/kefir says ${said}, not ${version}`)
 const check = join(root, 'app', 'out', 'kefir', '.package-check.mjs')
 writeFileSync(check, [
   "import { createRequire } from 'node:module'",
   "const { getLlama } = await import('node-llama-cpp')",
-  "const llama = await getLlama({ gpu: false, build: 'never' })",
+  // the prebuilt binary this system has: Metal on a Mac (node-llama-cpp has no CPU-only one for Apple silicon)
+  `const llama = await getLlama({ gpu: ${mac ? "'metal'" : 'false'}, build: 'never' })`,
   "console.log('node-llama-cpp', llama.buildType ?? 'loaded')",
   "createRequire(import.meta.url)('sherpa-onnx-node')",
   "console.log('sherpa-onnx-node loaded')",

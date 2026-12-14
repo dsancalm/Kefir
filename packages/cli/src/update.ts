@@ -39,20 +39,30 @@ export function installation(root: string): { home: string; built: Built } | nul
   return { home, built }
 }
 
+/** a release's package for one system: where to download it and its checksums */
 export type Latest = { version: string; page: string | null; asset: string; sums: string }
 
-/** the newest release (GitHub's releases/latest leaves out drafts and pre-releases), or null when there is none yet */
-export async function latestRelease(o: { url: string; target: Target; fetch?: typeof fetch }): Promise<Latest | null> {
+/**
+ * The newest release (GitHub's releases/latest leaves out drafts and pre-releases), or null when there is none yet.
+ * asset and sums are null when it has no package for this system (said only when it is newer: see packageOf).
+ */
+export async function latestRelease(o: { url: string; target: Target; fetch?: typeof fetch }): Promise<{ version: string; page: string | null; asset: string | null; sums: string | null } | null> {
   const res = await (o.fetch ?? fetch)(o.url, { headers: { accept: 'application/vnd.github+json', 'user-agent': 'kefir' }, signal: AbortSignal.timeout(30_000) })
   if (res.status === 404) return null
   if (!res.ok) throw new Error(t('GitHub answered {status}', { status: String(res.status) }))
   const body = await res.json() as { tag_name?: unknown; html_url?: unknown; assets?: Array<{ name?: unknown; browser_download_url?: unknown }> }
   if (typeof body.tag_name !== 'string') throw new Error(t('GitHub did not say which version is the newest'))
   const version = body.tag_name.replace(/^v/, '')
-  const url = (name: string) => body.assets?.find((a) => a.name === name)?.browser_download_url
-  const asset = url(assetName(o.target)), sums = url(SUMS)
-  if (typeof asset !== 'string' || typeof sums !== 'string') throw new Error(t('Kefir {version} has no package for this computer ({target})', { version, target: o.target }))
-  return { version, page: typeof body.html_url === 'string' ? body.html_url : null, asset, sums }
+  // it names a folder (versions/<version>): a plain a.b.c only
+  if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(t('GitHub did not say which version is the newest'))
+  const url = (name: string) => { const u = body.assets?.find((a) => a.name === name)?.browser_download_url; return typeof u === 'string' ? u : null }
+  return { version, page: typeof body.html_url === 'string' ? body.html_url : null, asset: url(assetName(o.target)), sums: url(SUMS) }
+}
+
+/** the release's package for this system, or an error saying it has none */
+export function packageOf(r: { version: string; page: string | null; asset: string | null; sums: string | null }, target: Target): Latest {
+  if (!r.asset || !r.sums) throw new Error(t('Kefir {version} has no package for this computer ({target})', { version: r.version, target }))
+  return { version: r.version, page: r.page, asset: r.asset, sums: r.sums }
 }
 
 /** SHA256SUMS as sha256sum writes it: "<hex>  <name>" a line */

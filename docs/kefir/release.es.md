@@ -41,4 +41,4 @@ kefir-<versión>-<sistema>/
 
 ## Una vez instalado
 
-`install.sh` pone un paquete en `~/.kefir/versions/<versión>`, apunta el enlace `~/.kefir/current` a él y enlaza `~/.local/bin/kefir` a `~/.kefir/current/bin/kefir`. `KEFIR_HOME`, `KEFIR_BIN_DIR` y `KEFIR_VERSION` cambian dónde y qué. `kefir update` añade la versión nueva al lado, cambia `current` de una vez y conserva la anterior. El servicio de kefird (`kefir daemon install`) apunta a los ficheros de su versión, por eso `kefir update` lo vuelve a escribir.
+`install.sh` pone un paquete en `~/.kefir/versions/<versión>`, apunta el enlace `~/.kefir/current` a él y enlaza `~/.local/bin/kefir` a `~/.kefir/current/bin/kefir`. `KEFIR_HOME`, `KEFIR_BIN_DIR` y `KEFIR_VERSION` (para una primera instalación) cambian dónde y qué. Antes comprueba el sistema: macOS 14.4 en Apple Silicon (también desde un shell bajo Rosetta) o Linux x86_64 con glibc 2.39. `kefir update` añade la versión nueva al lado, cambia `current` de una vez y conserva la anterior. El servicio de kefird (`kefir daemon install`) apunta a los ficheros de su versión, por eso `kefir update` lo vuelve a escribir.

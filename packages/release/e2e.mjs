@@ -106,9 +106,10 @@ async function main() {
   const api = { KEFIR_RELEASES_URL: `http://127.0.0.1:${server.address().port}/releases/latest` }
   // not during a recording: stopping kefird would end it
   await json(['start', '--title', 'Update check'])
+  const before = readdirSync(join(home, 'versions')).sort().join(' ')
   r = await kefir(['update'], api)
-  check(r.code === 1 && r.err.includes('being recorded') && current() === join('versions', OLD), `kefir update waits for the recording to stop, and changes nothing (${r.err.trim()})`)
-  check(!existsSync(join(home, 'versions', version)), 'the version it had unpacked is removed again')
+  check(r.code === 1 && r.err.includes('being recorded') && current() === join('versions', OLD), `kefir update refuses during a recording, and changes nothing (${r.err.trim()})`)
+  check(!r.err.includes('Downloading') && readdirSync(join(home, 'versions')).sort().join(' ') === before, 'it says so before downloading anything')
   await json(['stop'])
   // a damaged download changes nothing
   served = { tag: `v${version}`, sums: `${'0'.repeat(64)}  ${asset}\n` }

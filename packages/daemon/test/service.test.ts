@@ -1,8 +1,8 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { install, LABEL, launchdPlist, plistPath, startService, systemdUnit, uninstall, unitPath } from '../src/service'
+import { install, LABEL, launchdPlist, plistPath, serviceFileEnv, startService, systemdUnit, uninstall, unitPath } from '../src/service'
 
 const dirs: string[] = []
 const home = () => { const d = mkdtempSync(join(tmpdir(), 'kefir-svc-')); dirs.push(d); return d }
@@ -99,3 +99,24 @@ describe('kefir daemon start with the service installed', () => {
     expect(ran).toEqual([`launchctl kickstart gui/501/${LABEL}`, `launchctl bootstrap gui/501 ${plistPath(h)}`])
   })
 })
+
+describe('the environment a service was installed with', () => {
+  // kefir update installs the service again with it, so kefird keeps its profile whatever shell the update runs in
+  const env = { YOGURT_USER_DATA: '/Users/d i/My "Kefir" 100%/a&b<c>', XDG_DATA_HOME: '/data/$HOME/x\\y', KEFIR_RESOURCES: '/opt/kefir' }
+  it('is read back from the launchd agent and the systemd unit as they were written', () => {
+    const d = home()
+    const plist = join(d, `${LABEL}.plist`), unit = join(d, 'kefir.service')
+    writeFileSync(plist, launchdPlist({ ...launch, env }, '/l'))
+    writeFileSync(unit, systemdUnit({ ...launch, env }))
+    expect(serviceFileEnv(plist)).toEqual(env)
+    expect(serviceFileEnv(unit)).toEqual(env)
+  })
+  it('leaves out what kefird sets for itself, and is empty without a file', () => {
+    const d = home(), plist = join(d, `${LABEL}.plist`)
+    writeFileSync(plist, launchdPlist({ ...launch, env: {} }, '/l'))
+    // KEFIR_LOG_STDOUT is in every agent: install adds it again
+    expect(serviceFileEnv(plist)).toEqual({})
+    expect(serviceFileEnv(join(d, 'none.service'))).toEqual({})
+  })
+})
+

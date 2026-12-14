@@ -14,12 +14,12 @@ import type { Meeting } from '../../../app/src/main/store'
 import type { MicsView } from '../../../app/src/shared/types'
 import { call, DaemonError, DaemonTimeoutError, NoDaemonError } from '../../daemon/src/client'
 import { logFile, socketFile, systemLanguages } from '../../daemon/src/config'
-import { install, installedService, serviceEnv, uninstall } from '../../daemon/src/service'
+import { install, installedService, serviceEnv, serviceFileEnv, uninstall } from '../../daemon/src/service'
 import { newer, RELEASES_URL } from '../../daemon/src/updates'
 import { isStopping, outLog, startDaemon, status, stopDaemon } from './daemonctl'
 import { configText, devicesText, doctorText, exportText, listText, pendingNote, percent, shortId, showText, statusText, type Check, type Shown, type Status } from './format'
 import { cliLanguage, t, useLanguage } from './i18n'
-import { fetchPackage, installation, latestRelease, prune, switchTo, unpack } from './update'
+import { fetchPackage, installation, latestRelease, packageOf, prune, switchTo, unpack } from './update'
 
 export const VERSION: string = pkg.version
 
@@ -338,11 +338,22 @@ async function installUpdate(c: Ctx): Promise<number> {
   const root = resolve(__dirname, '..', '..', '..')
   const here = installation(root)
   if (!here) throw new Error(t('This Kefir was not installed with install.sh, so kefir update cannot replace it: update it the way you installed it'))
-  const release = await latestRelease({ url: process.env.KEFIR_RELEASES_URL ?? RELEASES_URL, target: here.built.target })
-  if (!release || !newer(release.version, VERSION)) {
-    print(c, { current: VERSION, latest: release?.version ?? null, installed: false }, t('Kefir {current} is the newest version', { current: VERSION }))
+  const found = await latestRelease({ url: process.env.KEFIR_RELEASES_URL ?? RELEASES_URL, target: here.built.target })
+  if (!found || !newer(found.version, VERSION)) {
+    print(c, { current: VERSION, latest: found?.version ?? null, installed: false }, t('Kefir {current} is the newest version', { current: VERSION }))
     return 0
   }
+  const release = packageOf(found, here.built.target)
+  // kefird as its service runs it: that profile and those helpers, even from a shell set up otherwise
+  const service = installedService()
+  if (service) Object.assign(process.env, serviceFileEnv(service))
+  const profile = service ? userDataDir() : c.profile
+  const recording = async () => {
+    let s: Status | null = null
+    try { s = await status(profile) } catch (e) { if (!isStopping(e)) throw e }
+    if (s?.recording) throw new Error(t('A meeting is being recorded. Stop it first (kefir stop), then update'))
+  }
+  await recording()
   const say = (s: string) => { if (!c.json) c.io.err(s) }
   say(t('Downloading Kefir {version}...', { version: release.version }))
   const downloads = join(here.home, '.download')
@@ -356,27 +367,27 @@ async function installUpdate(c: Ctx): Promise<number> {
   // the new one runs here before anything changes
   let said: string | undefined
   try { said = (JSON.parse((await exec(kefir, ['--version', '--json'], { timeout: 60_000 })).stdout) as { version?: string }).version } catch { /* below */ }
-  if (said !== release.version) {
-    rmSync(dest, { recursive: true, force: true })
-    throw new Error(t('Kefir {version} does not run on this computer; nothing was changed', { version: release.version }))
+  // and nobody started a recording while it downloaded
+  try {
+    if (said !== release.version) throw new Error(t('Kefir {version} does not run on this computer; nothing was changed', { version: release.version }))
+    await recording()
+  } catch (e) { rmSync(dest, { recursive: true, force: true }); throw e }
+  const wasRunning = await stopDaemon(profile)
+  try { switchTo(here.home, release.version) } catch (e) {
+    // still on this version: kefird back as it was
+    if (wasRunning) await startDaemon({ profile, script: join(__dirname, 'kefird.js') }).catch(() => {})
+    throw e
   }
-  let s: Status | null = null
-  try { s = await status(c.profile) } catch (e) { if (!isStopping(e)) throw e }
-  if (s?.recording) {
-    rmSync(dest, { recursive: true, force: true })
-    throw new Error(t('A meeting is being recorded. Stop it first (kefir stop), then update'))
-  }
-  const wasRunning = await stopDaemon(c.profile)
-  const service = installedService()
-  switchTo(here.home, release.version)
-  prune(here.home, [release.version, basename(root)])
   // kefird again, on the new version (as before: by hand, or as a service, whose file now names the new version's files)
   let restarted: string | null = null
   if (service || wasRunning) {
     try { await exec(kefir, ['daemon', service ? 'install' : 'start'], { timeout: 120_000 }) } catch (e) {
-      restarted = t('kefird could not be started again ({error}): kefir daemon start', { error: ((e as { stderr?: string }).stderr || (e as Error).message).trim().split('\n').pop() ?? '' })
+      const error = ((e as { stderr?: string }).stderr || (e as Error).message).trim().split('\n').pop() ?? ''
+      restarted = service ? t('kefird could not be installed again as a service ({error}): kefir daemon install', { error }) : t('kefird could not be started again ({error}): kefir daemon start', { error })
     }
   }
+  // the version before stays, for going back; one that cannot be removed now is removed by the next update
+  try { prune(here.home, [release.version, basename(root)]) } catch { /* not needed to run */ }
   print(c, { current: release.version, previous: VERSION, installed: true, daemon: restarted ? 'failed' : service ? 'service' : wasRunning ? 'started' : 'not running' },
     [t('Kefir {latest} is installed (it was {current})', { latest: release.version, current: VERSION }), ...(release.page ? [release.page] : []), ...(restarted ? [restarted] : [])].join('\n'))
   return restarted ? 1 : 0

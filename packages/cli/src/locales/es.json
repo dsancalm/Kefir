@@ -153,5 +153,6 @@
   "The download failed (HTTP {status})": "La descarga ha fallado (HTTP {status})",
   "The downloaded package is damaged (its checksum is wrong); nothing was changed": "El paquete descargado está dañado (su suma de comprobación no coincide); no se ha cambiado nada",
   "The downloaded package is not Kefir {version} for {target}; nothing was changed": "El paquete descargado no es Kefir {version} para {target}; no se ha cambiado nada",
-  "look for a newer Kefir and install it": "busca una versión nueva de Kefir y la instala"
+  "look for a newer Kefir and install it": "busca una versión nueva de Kefir y la instala",
+  "kefird could not be installed again as a service ({error}): kefir daemon install": "No se ha podido volver a instalar kefird como servicio ({error}): kefir daemon install"
 }

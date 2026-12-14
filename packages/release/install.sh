@@ -5,7 +5,7 @@
 # the release's SHA256SUMS, in ~/.kefir/versions/<version>, points ~/.kefir/current at it and links ~/.local/bin/kefir
 # to its command. Later versions come with `kefir update`. Nothing is installed system-wide and no sudo is asked for.
 # Settings, by environment variable:
-#   KEFIR_VERSION         a version to install (0.1.0) instead of the newest
+#   KEFIR_VERSION         a version to install (0.1.0) instead of the newest, when Kefir is not installed yet
 #   KEFIR_HOME            where Kefir goes (~/.kefir)
 #   KEFIR_BIN_DIR         where the kefir command is linked (~/.local/bin)
 #   KEFIR_DOWNLOAD_BASE   where the release's files are (tests; GitHub's release by default)
@@ -23,7 +23,10 @@ if [ -n "${KEFIR_DOWNLOAD_BASE:-}" ]; then base=$KEFIR_DOWNLOAD_BASE
 elif [ -n "${KEFIR_VERSION:-}" ]; then base=$repo/download/v${KEFIR_VERSION#v}
 else base=$repo/latest/download; fi
 
-case "$(uname -s)-$(uname -m)" in
+arch=$(uname -m)
+# a shell under Rosetta says x86_64 on an Apple silicon Mac
+if [ "$(uname -s)" = Darwin ] && [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" = 1 ]; then arch=arm64; fi
+case "$(uname -s)-$arch" in
   Darwin-arm64)
     target=darwin-arm64
     # Core Audio process taps (the call's sound) and their permission arrived in macOS 14.4
@@ -34,7 +37,15 @@ case "$(uname -s)-$(uname -m)" in
       fail "Kefir needs macOS 14.4 or later (this Mac has $v)" "Kefir necesita macOS 14.4 o posterior (este Mac tiene $v)"
     fi ;;
   Darwin-x86_64) fail "Kefir runs on Macs with Apple silicon only" "Kefir solo funciona en Macs con Apple silicon" ;;
-  Linux-x86_64) target=linux-x64 ;;
+  Linux-x86_64)
+    target=linux-x64
+    # its helpers are built on Ubuntu 24.04
+    glibc=$(getconf GNU_LIBC_VERSION 2>/dev/null | cut -d' ' -f2) || glibc=
+    gmajor=${glibc%%.*}; gminor=${glibc#*.}; gminor=${gminor%%.*}
+    if [ -z "$glibc" ] || [ "$gmajor" -lt 2 ] || { [ "$gmajor" -eq 2 ] && [ "$gminor" -lt 39 ]; }; then
+      fail "Kefir needs glibc 2.39 or later (Ubuntu 24.04, Fedora 40 or newer); this system has ${glibc:-none}" \
+        "Kefir necesita glibc 2.39 o posterior (Ubuntu 24.04, Fedora 40 o más recientes); este sistema tiene ${glibc:-ninguna}"
+    fi ;;
   *) fail "Kefir runs on macOS (Apple silicon) and Linux x86_64, not on $(uname -s) $(uname -m)" "Kefir funciona en macOS (Apple silicon) y Linux x86_64, no en $(uname -s) $(uname -m)" ;;
 esac
 command -v curl >/dev/null || fail "curl is needed" "Hace falta curl"
@@ -42,12 +53,15 @@ command -v tar >/dev/null || fail "tar is needed" "Hace falta tar"
 
 if [ -L "$home/current" ] && [ -x "$home/current/bin/kefir" ]; then
   now=$("$home/current/bin/kefir" --version | head -n 1) || now=
+  # the command's link, in case it went
+  mkdir -p "$bindir" && ln -sf "$home/current/bin/kefir" "$bindir/kefir"
   say "Kefir is installed already ($now). Update it with: kefir update" "Kefir ya está instalado ($now). Actualízalo con: kefir update"
   exit 0
 fi
 
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/kefir-install.XXXXXX")
-trap 'rm -rf "$tmp"' EXIT INT TERM
+trap 'rm -rf "$tmp"' EXIT
+trap 'exit 130' INT TERM
 file=kefir-$target.tar.gz
 say "Downloading Kefir for $target..." "Descargando Kefir para $target..."
 curl -fsSL --retry 3 -o "$tmp/$file" "$base/$file" || fail "could not download $base/$file" "no se ha podido descargar $base/$file"

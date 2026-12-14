@@ -4,7 +4,7 @@ import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSyn
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { assetName, fetchPackage, installation, latestRelease, parseSums, prune, switchTo, targetOf, unpack, type Latest } from '../src/update'
+import { assetName, fetchPackage, installation, latestRelease, packageOf, parseSums, prune, switchTo, targetOf, unpack, type Latest } from '../src/update'
 import { run } from '../src/run'
 
 const dirs: string[] = []
@@ -64,8 +64,14 @@ describe('kefir update, the parts', () => {
     ] }
     expect(await latestRelease({ url, target: 'linux-x64', fetch: fakeFetch({ [url]: JSON.stringify(body) }) }))
       .toEqual({ version: '0.2.0', page: body.html_url, asset: 'https://dl/kefir-linux-x64.tar.gz', sums: 'https://dl/SHA256SUMS' })
-    // no package for this system in it: said, not a download of something else
-    await expect(latestRelease({ url, target: 'darwin-arm64', fetch: fakeFetch({ [url]: JSON.stringify(body) }) })).rejects.toThrow('no package for this computer (darwin-arm64)')
+    // no package for this system in it: said (when it is newer), never a download of something else
+    const mac = await latestRelease({ url, target: 'darwin-arm64', fetch: fakeFetch({ [url]: JSON.stringify(body) }) })
+    expect(mac?.asset).toBeNull()
+    expect(() => packageOf(mac!, 'darwin-arm64')).toThrow('no package for this computer (darwin-arm64)')
+    // the version names a folder: only a plain a.b.c is taken
+    for (const tag of ['v1.2', '../../x', 'v0.2.0-beta.1']) {
+      await expect(latestRelease({ url, target: 'linux-x64', fetch: fakeFetch({ [url]: JSON.stringify({ ...body, tag_name: tag }) }) })).rejects.toThrow('which version')
+    }
     // no release yet
     expect(await latestRelease({ url, target: 'linux-x64', fetch: fakeFetch({}) })).toBeNull()
     await expect(latestRelease({ url, target: 'linux-x64', fetch: fakeFetch({ [url]: { status: 503 } }) })).rejects.toThrow('503')
