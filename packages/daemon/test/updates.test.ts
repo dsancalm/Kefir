@@ -17,6 +17,19 @@ describe('versions', () => {
     expect(newer('0.1.0', '0.1.0')).toBe(false)
     expect(newer('0.1.0-beta', '0.1.0')).toBe(false)
   })
+  it("puts a pre-release before its release, as SemVer does, so a beta's users are offered the release that follows it", () => {
+    expect(newer('0.2.0', '0.2.0-beta.1')).toBe(true)
+    expect(newer('0.2.0-beta.1', '0.1.0')).toBe(true)
+    expect(newer('0.2.0-beta.2', '0.2.0-beta.1')).toBe(true)
+    // numbered parts as numbers, and below named ones
+    expect(newer('0.2.0-beta.10', '0.2.0-beta.9')).toBe(true)
+    expect(newer('0.2.0-rc.1', '0.2.0-beta.5')).toBe(true)
+    expect(newer('0.2.0-beta', '0.2.0-1')).toBe(true)
+    expect(newer('0.2.0-beta.1', '0.2.0-beta')).toBe(true)
+    expect(newer('0.2.0-beta.1', '0.2.0-beta.1')).toBe(false)
+    // and a release with the pre-release in use is never offered as older or the same
+    expect(newer('0.2.0-beta.1', '0.2.0')).toBe(false)
+  })
 })
 
 describe('the daily version check', () => {

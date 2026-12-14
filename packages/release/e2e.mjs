@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto'
 import { copyFileSync, cpSync, createReadStream, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -45,20 +45,36 @@ const current = () => readlinkSync(join(home, 'current'))
 /** fake mode plays e2e/fixtures as the mic and the call; a package has no tests in it, so they are added for this check */
 const withFixtures = (v) => cpSync(join(repo, 'app', 'e2e', 'fixtures'), join(home, 'versions', v, 'app', 'e2e', 'fixtures'), { recursive: true })
 
-// a stand-in for GitHub's releases/latest, serving the package and its checksums
+// a stand-in for GitHub's releases API (KEFIR_RELEASES_URL is its base): releases/latest is `served` (this package, with
+// the checksums in served.sums), releases/tags/<tag> the ones in `tagged`; each release's files under /download/<tag>/
 let served = { tag: `v${version}`, sums }
+const tagged = new Map()
 const server = createServer((req, res) => {
   const base = `http://127.0.0.1:${server.address().port}`
-  if (req.url === '/releases/latest') {
-    res.setHeader('content-type', 'application/json')
-    res.end(JSON.stringify({ tag_name: served.tag, html_url: `${base}/releases/tag/${served.tag}`, assets: [
-      { name: asset, browser_download_url: `${base}/download/${asset}` }, { name: 'SHA256SUMS', browser_download_url: `${base}/download/SHA256SUMS` }] }))
-  } else if (req.url === `/download/${asset}`) {
-    res.setHeader('content-length', String(statSync(archive).size))
-    createReadStream(archive).pipe(res)
-  } else if (req.url === '/download/SHA256SUMS') res.end(served.sums)
+  const release = (tag) => JSON.stringify({ tag_name: tag, html_url: `${base}/releases/tag/${tag}`, assets: [
+    { name: asset, browser_download_url: `${base}/download/${tag}/${asset}` }, { name: 'SHA256SUMS', browser_download_url: `${base}/download/${tag}/SHA256SUMS` }] })
+  const tag = /^\/releases\/tags\/([^/]+)$/.exec(req.url)?.[1]
+  const [, from, file] = /^\/download\/([^/]+)\/([^/]+)$/.exec(req.url) ?? []
+  const files = from === served.tag ? { archive, sums: served.sums } : tagged.get(from)
+  res.setHeader('content-type', 'application/json')
+  if (req.url === '/releases/latest') res.end(release(served.tag))
+  else if (tag && tagged.has(tag)) res.end(release(tag))
+  else if (files && file === asset) {
+    res.setHeader('content-length', String(statSync(files.archive).size))
+    createReadStream(files.archive).pipe(res)
+  } else if (files && file === 'SHA256SUMS') res.end(files.sums)
   else { res.statusCode = 404; res.end() }
 })
+
+/** a copy of this package's files that says it is version v (the version is in kefir.js, kefird.js and kefir-release.json) */
+function relabel(dir, v) {
+  for (const f of ['kefir.js', 'kefird.js']) {
+    const file = join(dir, 'app', 'out', 'kefir', f), js = readFileSync(file, 'utf8')
+    if (!js.includes(`version: "${version}"`)) throw new Error(`${f} has no version: "${version}" to change`)
+    writeFileSync(file, js.replace(`version: "${version}"`, `version: "${v}"`))
+  }
+  writeFileSync(join(dir, 'kefir-release.json'), JSON.stringify({ version: v, target }))
+}
 
 async function main() {
   console.log(`work: ${work}`)
@@ -90,12 +106,7 @@ async function main() {
   // an older Kefir, installed the same way: a copy of this one that says it is 0.0.9
   const old = join(home, 'versions', OLD)
   cpSync(join(home, 'versions', version), old, { recursive: true, verbatimSymlinks: true })
-  for (const f of ['kefir.js', 'kefird.js']) {
-    const file = join(old, 'app', 'out', 'kefir', f), js = readFileSync(file, 'utf8')
-    if (!js.includes(`version: "${version}"`)) throw new Error(`${f} has no version: "${version}" to change`)
-    writeFileSync(file, js.replace(`version: "${version}"`, `version: "${OLD}"`))
-  }
-  writeFileSync(join(old, 'kefir-release.json'), JSON.stringify({ version: OLD, target }))
+  relabel(old, OLD)
   rmSync(join(home, 'current'))
   symlinkSync(join('versions', OLD), join(home, 'current'))
   check((await json(['--version'])).version === OLD, `the older Kefir says ${OLD}`)
@@ -104,7 +115,7 @@ async function main() {
   check(s.version === OLD, `kefird ${OLD} is running`)
 
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok))
-  const api = { KEFIR_RELEASES_URL: `http://127.0.0.1:${server.address().port}/releases/latest` }
+  const api = { KEFIR_RELEASES_URL: `http://127.0.0.1:${server.address().port}/releases` }
   // not during a recording: stopping kefird would end it
   await json(['start', '--title', 'Update check'])
   const before = readdirSync(join(home, 'versions')).sort().join(' ')
@@ -134,6 +145,38 @@ async function main() {
   check(list.some((m) => m.title === 'Update check'), 'the meeting recorded before the update is in kefir list')
   check((await kefir(['daemon', 'stop'])).code === 0, 'kefir daemon stop')
   if (process.platform === 'linux') await asService(api)
+  await toVersion(api)
+}
+
+/** kefir update --to: to a beta (a pre-release, which releases/latest never gives), and back to the release, with a backup */
+async function toVersion(api) {
+  const [major, minor] = version.split('-')[0].split('.').map(Number)
+  const beta = `${major}.${minor + 1}.0-beta.1`
+  const pkg = join(work, 'beta'), dir = join(pkg, `kefir-${beta}-${target}`), betaArchive = join(pkg, asset)
+  cpSync(join(home, 'versions', version), dir, { recursive: true, verbatimSymlinks: true })
+  relabel(dir, beta)
+  const tar = await sh('tar', ['-czf', betaArchive, '-C', pkg, basename(dir)], { COPYFILE_DISABLE: '1' })
+  if (tar.code !== 0) throw new Error(`tar: ${tar.err}`)
+  tagged.set(`v${beta}`, { archive: betaArchive, sums: `${sha(betaArchive)}  ${asset}\n` })
+  tagged.set(`v${version}`, { archive, sums })
+
+  check(current() === join('versions', version), `Kefir ${version} in use`)
+  check((await kefir(['daemon', 'start'])).code === 0, 'kefir daemon start')
+  let r = await kefir(['update', '--to', beta], api)
+  check(r.code === 0 && current() === join('versions', beta) && r.out.includes(`Kefir ${beta} is installed (it was ${version})`), `kefir update --to ${beta} installs the beta (${(r.out + r.err).trim().split('\n').join(' / ')})`)
+  check((await json(['status'])).version === beta, `kefird was started again on ${beta}`)
+  r = await kefir(['update'], api)
+  check(r.code === 0 && r.out.includes(`Kefir ${beta} is the newest version`), `kefir update does not offer ${version} over the beta that comes after it`)
+  r = await kefir(['update', '--to', '9.9.9'], api)
+  check(r.code === 1 && r.err.includes('9.9.9 is not published') && current() === join('versions', beta), 'kefir update --to a version not on GitHub says so, and changes nothing')
+  // back to the release: the meetings saved first
+  r = await kefir(['update', '--to', version], api)
+  const backups = existsSync(join(home, 'backups')) ? readdirSync(join(home, 'backups')) : []
+  check(r.code === 0 && current() === join('versions', version) && r.out.includes('Backup of your meetings'), `kefir update --to ${version} goes back (${(r.out + r.err).trim().split('\n').join(' / ')})`)
+  check(backups.length === 1 && backups[0].startsWith(`kefir-${beta}-`) && statSync(join(home, 'backups', backups[0])).size > 0, `a backup was saved first, in ~/.kefir/backups (${backups.join(', ') || 'none'})`)
+  check((await json(['status'])).version === version, `kefird was started again on ${version}`)
+  check((await json(['list'])).some((m) => m.title === 'Update check'), 'the meetings are still there')
+  check((await kefir(['daemon', 'stop'])).code === 0, 'kefir daemon stop')
 }
 
 /** a stand-in for `systemctl --user`: start and restart run the unit's ExecStart (node kefird.js) with its Environment=

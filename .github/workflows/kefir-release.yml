@@ -129,6 +129,14 @@ jobs:
           sha256sum kefir-darwin-arm64.tar.gz kefir-linux-x64.tar.gz > SHA256SUMS
           cp ../packages/release/install.sh install.sh
           cat SHA256SUMS
-          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Kefir ${GITHUB_REF_NAME#v}" \
-            --notes "Install or update: see the README (curl -fsSL https://github.com/${{ github.repository }}/releases/latest/download/install.sh | sh, then kefir update for later versions)." \
+          v=${GITHUB_REF_NAME#v}
+          # a version with a hyphen (0.2.0-beta.1) is a pre-release: GitHub never makes it the latest, so install.sh and
+          # kefir update leave it alone unless asked for by name
+          case "$v" in
+            *-*) pre=--prerelease
+              notes="A pre-release. Over an installed Kefir: kefir update --to $v (and kefir update --to <release> to go back). New install: curl -fsSL https://github.com/${{ github.repository }}/releases/download/$GITHUB_REF_NAME/install.sh | KEFIR_VERSION=$v sh" ;;
+            *) pre=
+              notes="Install or update: see the README (curl -fsSL https://github.com/${{ github.repository }}/releases/latest/download/install.sh | sh, then kefir update for later versions)." ;;
+          esac
+          gh release create "$GITHUB_REF_NAME" --draft $pre --verify-tag --title "Kefir $v" --notes "$notes" \
             kefir-darwin-arm64.tar.gz kefir-linux-x64.tar.gz SHA256SUMS install.sh

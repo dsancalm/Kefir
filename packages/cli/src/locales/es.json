@@ -146,12 +146,19 @@
   "kefird could not be started again ({error}): kefir daemon start": "No se ha podido volver a arrancar kefird ({error}): kefir daemon start",
   "Kefir {latest} is installed (it was {current})": "Kefir {latest} está instalado (antes tenías la {current})",
   "GitHub answered {status}": "GitHub ha respondido {status}",
-  "GitHub did not say which version is the newest": "GitHub no ha dicho cuál es la versión más reciente",
+  "GitHub did not say which version the release is": "GitHub no ha dicho qué versión es",
   "Kefir {version} has no package for this computer ({target})": "Kefir {version} no tiene paquete para este ordenador ({target})",
   "The download failed (HTTP {status})": "La descarga ha fallado (HTTP {status})",
   "The downloaded package is damaged (its checksum is wrong); nothing was changed": "El paquete descargado está dañado (su suma de comprobación no coincide); no se ha cambiado nada",
   "The downloaded package is not Kefir {version} for {target}; nothing was changed": "El paquete descargado no es Kefir {version} para {target}; no se ha cambiado nada",
   "look for a newer Kefir and install it": "busca una versión nueva de Kefir y la instala",
   "kefird could not be installed again as a service ({error}): kefir daemon install": "No se ha podido volver a instalar kefird como servicio ({error}): kefir daemon install",
-  "What Kefir adds is MIT licensed with the Commons Clause; Yogurt's code, which it is based on, stays MIT.": "Lo que añade Kefir tiene licencia MIT con la Commons Clause; el código de Yogurt, en el que se basa, sigue con licencia MIT."
+  "What Kefir adds is MIT licensed with the Commons Clause; Yogurt's code, which it is based on, stays MIT.": "Lo que añade Kefir tiene licencia MIT con la Commons Clause; el código de Yogurt, en el que se basa, sigue con licencia MIT.",
+  "Kefir {version} is not published on GitHub": "Kefir {version} no está publicado en GitHub",
+  "Kefir {current} is the version in use": "Kefir {current} es la versión que ya usas",
+  "Saving a backup of your meetings before going back to {version}...": "Guardando una copia de seguridad de tus reuniones antes de volver a la {version}...",
+  "The backup before going back could not be made ({error}); nothing was changed": "No se ha podido hacer la copia de seguridad antes de volver atrás ({error}); no se ha cambiado nada",
+  "Backup of your meetings from {current}: {file}": "Copia de seguridad de tus reuniones de la {current}: {file}",
+  "update --to <version>": "update --to <versión>",
+  "install that version, such as a beta, or go back to one (after a backup)": "instala esa versión, como una beta, o vuelve a una anterior (tras una copia de seguridad)"
 }

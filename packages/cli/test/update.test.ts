@@ -4,7 +4,7 @@ import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSyn
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { assetName, fetchPackage, installation, latestRelease, packageOf, parseSums, prune, switchTo, targetOf, unpack, type Latest } from '../src/update'
+import { assetName, fetchPackage, installation, readRelease, packageOf, parseSums, prune, switchTo, targetOf, unpack, type Latest } from '../src/update'
 import { run } from '../src/run'
 
 const dirs: string[] = []
@@ -62,19 +62,22 @@ describe('kefir update, the parts', () => {
     const body = { tag_name: 'v0.2.0', html_url: 'https://github.com/dsancalm/kefir/releases/tag/v0.2.0', assets: [
       { name: 'kefir-linux-x64.tar.gz', browser_download_url: 'https://dl/kefir-linux-x64.tar.gz' }, { name: 'SHA256SUMS', browser_download_url: 'https://dl/SHA256SUMS' },
     ] }
-    expect(await latestRelease({ url, target: 'linux-x64', fetch: fakeFetch({ [url]: JSON.stringify(body) }) }))
+    expect(await readRelease({ url, target: 'linux-x64', fetch: fakeFetch({ [url]: JSON.stringify(body) }) }))
       .toEqual({ version: '0.2.0', page: body.html_url, asset: 'https://dl/kefir-linux-x64.tar.gz', sums: 'https://dl/SHA256SUMS' })
     // no package for this system in it: said (when it is newer), never a download of something else
-    const mac = await latestRelease({ url, target: 'darwin-arm64', fetch: fakeFetch({ [url]: JSON.stringify(body) }) })
+    const mac = await readRelease({ url, target: 'darwin-arm64', fetch: fakeFetch({ [url]: JSON.stringify(body) }) })
     expect(mac?.asset).toBeNull()
     expect(() => packageOf(mac!, 'darwin-arm64')).toThrow('no package for this computer (darwin-arm64)')
-    // the version names a folder: only a plain a.b.c is taken
-    for (const tag of ['v1.2', '../../x', 'v0.2.0-beta.1']) {
-      await expect(latestRelease({ url, target: 'linux-x64', fetch: fakeFetch({ [url]: JSON.stringify({ ...body, tag_name: tag }) }) })).rejects.toThrow('which version')
+    // the version names a folder (versions/<version>): a.b.c or a SemVer pre-release, never a path
+    for (const tag of ['v1.2', '../../x', 'v0.2.0-beta/../../x', 'v0.2.0-beta..1', 'v0.2.0-', 'v0.2.0+build', 'v0.2.0-beta 1']) {
+      await expect(readRelease({ url, target: 'linux-x64', fetch: fakeFetch({ [url]: JSON.stringify({ ...body, tag_name: tag }) }) })).rejects.toThrow('which version')
     }
+    // a beta, such as the v1.1 pre-release, is taken (kefir update --to 0.2.0-beta.1)
+    const beta = await readRelease({ url, target: 'linux-x64', fetch: fakeFetch({ [url]: JSON.stringify({ ...body, tag_name: 'v0.2.0-beta.1' }) }) })
+    expect(beta?.version).toBe('0.2.0-beta.1')
     // no release yet
-    expect(await latestRelease({ url, target: 'linux-x64', fetch: fakeFetch({}) })).toBeNull()
-    await expect(latestRelease({ url, target: 'linux-x64', fetch: fakeFetch({ [url]: { status: 503 } }) })).rejects.toThrow('503')
+    expect(await readRelease({ url, target: 'linux-x64', fetch: fakeFetch({}) })).toBeNull()
+    await expect(readRelease({ url, target: 'linux-x64', fetch: fakeFetch({ [url]: { status: 503 } }) })).rejects.toThrow('503')
   })
   it('reads SHA256SUMS as sha256sum writes it', () => {
     const a = 'a'.repeat(64), b = 'b'.repeat(64)
@@ -123,5 +126,13 @@ describe('kefir update', () => {
     const code = await run(['update'], { io: { out: () => {}, err: (s) => err.push(s), tty: false }, profile: dir(), languages: ['en-US'] })
     expect(code).toBe(1)
     expect(err.join('\n')).toContain('not installed with install.sh')
+  })
+  it('--to takes a version only: it names the folder the package goes in, so a path is refused before anything else', async () => {
+    for (const args of [['update', '--to', '../../x'], ['update', '--to', '0.2'], ['update', '--check', '--to', '0.2.0']]) {
+      const err: string[] = []
+      const code = await run(args, { io: { out: () => {}, err: (s) => err.push(s), tty: false }, profile: dir(), languages: ['en-US'] })
+      expect(code).not.toBe(0)
+      expect(err.join('\n')).toContain('kefir update [--check | --to <version>]')
+    }
   })
 })

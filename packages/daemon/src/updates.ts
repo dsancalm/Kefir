@@ -1,16 +1,34 @@
 import { updateCheckDue } from '../../../app/src/main/updates'
 import { loadState, updateState, type KefirState } from './config'
 
-/** Kefir's releases (phase 5 publishes them); KEFIR_RELEASES_URL stands in for it (tests) */
-export const RELEASES_URL = 'https://api.github.com/repos/dsancalm/kefir/releases/latest'
+/** Kefir's releases on GitHub: <base>/latest is the newest (drafts and pre-releases left out), <base>/tags/v<version> one
+ * version; KEFIR_RELEASES_URL stands in for the base (tests) */
+export const RELEASES_URL = 'https://api.github.com/repos/dsancalm/kefir/releases'
+export const releasesUrl = () => process.env.KEFIR_RELEASES_URL ?? RELEASES_URL
 const TICK_MS = 15 * 60_000
 
-/** a.b.c newer than b.c.d (a leading v and anything after a dash, such as -beta, are left out of the comparison) */
+/**
+ * a newer than b, in SemVer's order (a leading v left out): 0.10.0 > 0.9.1, and a pre-release comes before its release,
+ * 0.2.0-beta.1 < 0.2.0-beta.2 < 0.2.0 (numbered parts compare as numbers, and below named ones)
+ */
 export function newer(a: string, b: string): boolean {
-  const parts = (v: string) => v.replace(/^v/, '').split('-')[0].split('.').map((n) => Number.parseInt(n, 10) || 0)
-  const x = parts(a), y = parts(b)
-  for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0)
-  return false
+  const split = (v: string) => {
+    const [core, ...pre] = v.replace(/^v/, '').split('+')[0].split('-')
+    return { core: core.split('.').map((n) => Number.parseInt(n, 10) || 0), pre: pre.length ? pre.join('-').split('.') : [] }
+  }
+  const x = split(a), y = split(b)
+  for (let i = 0; i < Math.max(x.core.length, y.core.length); i++) if ((x.core[i] ?? 0) !== (y.core[i] ?? 0)) return (x.core[i] ?? 0) > (y.core[i] ?? 0)
+  // the same a.b.c: the release is newer than any of its pre-releases
+  if (!x.pre.length || !y.pre.length) return !x.pre.length && y.pre.length > 0
+  for (let i = 0; i < Math.min(x.pre.length, y.pre.length); i++) {
+    const p = x.pre[i], q = y.pre[i]
+    if (p === q) continue
+    const pn = /^\d+$/.test(p), qn = /^\d+$/.test(q)
+    if (pn && qn) return Number(p) > Number(q)
+    if (pn !== qn) return qn
+    return p > q
+  }
+  return x.pre.length > y.pre.length
 }
 
 export type UpdateView = { current: string; latest: string | null; available: boolean; url: string | null; checkedAt: number | null }
@@ -30,7 +48,7 @@ export function createUpdateCheck(d: { file: string; current: string; on: () => 
   let checking: Promise<UpdateView> | undefined
   const check = (): Promise<UpdateView> => checking ??= (async () => {
     try {
-      const res = await (d.fetch ?? fetch)(d.url ?? process.env.KEFIR_RELEASES_URL ?? RELEASES_URL, { headers: { accept: 'application/vnd.github+json', 'user-agent': 'kefird' }, signal: AbortSignal.timeout(30_000) })
+      const res = await (d.fetch ?? fetch)(d.url ?? `${releasesUrl()}/latest`, { headers: { accept: 'application/vnd.github+json', 'user-agent': 'kefird' }, signal: AbortSignal.timeout(30_000) })
       // no release yet (404) counts as checked: nothing newer
       if (res.status === 404) updateState(d.file, { updates: { last: now() } })
       else if (!res.ok) throw new Error(`HTTP ${res.status}`)

@@ -1,5 +1,6 @@
 /**
- * `kefir update`: puts Kefir's newest release in place of the one install.sh installed (packages/release/install.sh):
+ * `kefir update`: puts Kefir's newest release (or, with --to, the one asked for) in place of the one install.sh installed
+ * (packages/release/install.sh):
  *   <home>/versions/<version>/   one folder per version (bin/kefir, node/, app/, kefir-release.json)
  *   <home>/current               a link to the one in use; ~/.local/bin/kefir goes through it
  * The new version is downloaded, checked against the release's SHA256SUMS, unpacked next to the others and tried before
@@ -42,19 +43,22 @@ export function installation(root: string): { home: string; built: Built } | nul
 /** a release's package for one system: where to download it and its checksums */
 export type Latest = { version: string; page: string | null; asset: string; sums: string }
 
+/** a Kefir version as a release names it, and as it names a folder (versions/<version>): a.b.c, or a SemVer pre-release
+ * such as 0.2.0-beta.1 (letters, digits and hyphens between dots; never / or ..) */
+export const isVersion = (v: string) => /^\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/.test(v)
+
 /**
- * The newest release (GitHub's releases/latest leaves out drafts and pre-releases), or null when there is none yet.
- * asset and sums are null when it has no package for this system (said only when it is newer: see packageOf).
+ * A release as GitHub's API gives it (<base>/latest: the newest, drafts and pre-releases left out; <base>/tags/v<version>:
+ * that one), or null when there is none. asset and sums are null when it has no package for this system (said only when
+ * it is to be installed: see packageOf).
  */
-export async function latestRelease(o: { url: string; target: Target; fetch?: typeof fetch }): Promise<{ version: string; page: string | null; asset: string | null; sums: string | null } | null> {
+export async function readRelease(o: { url: string; target: Target; fetch?: typeof fetch }): Promise<{ version: string; page: string | null; asset: string | null; sums: string | null } | null> {
   const res = await (o.fetch ?? fetch)(o.url, { headers: { accept: 'application/vnd.github+json', 'user-agent': 'kefir' }, signal: AbortSignal.timeout(30_000) })
   if (res.status === 404) return null
   if (!res.ok) throw new Error(t('GitHub answered {status}', { status: String(res.status) }))
   const body = await res.json() as { tag_name?: unknown; html_url?: unknown; assets?: Array<{ name?: unknown; browser_download_url?: unknown }> }
-  if (typeof body.tag_name !== 'string') throw new Error(t('GitHub did not say which version is the newest'))
-  const version = body.tag_name.replace(/^v/, '')
-  // it names a folder (versions/<version>): a plain a.b.c only
-  if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(t('GitHub did not say which version is the newest'))
+  const version = typeof body.tag_name === 'string' ? body.tag_name.replace(/^v/, '') : ''
+  if (!isVersion(version)) throw new Error(t('GitHub did not say which version the release is'))
   const url = (name: string) => { const u = body.assets?.find((a) => a.name === name)?.browser_download_url; return typeof u === 'string' ? u : null }
   return { version, page: typeof body.html_url === 'string' ? body.html_url : null, asset: url(assetName(o.target)), sums: url(SUMS) }
 }
