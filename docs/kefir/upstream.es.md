@@ -19,7 +19,7 @@ git switch -c merge/upstream-$(date +%Y%m%d) main
 git merge upstream/main
 ```
 
-- `README.md`, `README.es.md` y `LICENSE` conservan automáticamente la versión de Kefir. Por eso, comprueba si Yogurt cambió su licencia (`git diff <último commit de Yogurt fusionado> upstream/main -- LICENSE`). Si la cambió, actualiza a mano la parte de la `LICENSE` de Kefir que trata del código de Yogurt.
+- `README.md`, `README.es.md` y `LICENSE` conservan automáticamente la versión de Kefir. Por eso, comprueba si Yogurt ha cambiado su licencia (`git diff $(git merge-base main upstream/main) upstream/main -- LICENSE`, antes de hacer el merge en `main`). Si la ha cambiado, actualiza a mano la parte de la `LICENSE` de Kefir que trata del código de Yogurt.
 - Los README traducidos de Yogurt (`README.de.md` y los demás) se eliminaron en Kefir. Si el merge trae alguno de vuelta o da conflicto con alguno, vuelve a quitarlo con `git rm`.
 - No subas las etiquetas de Yogurt (`git push --tags`): las versiones de Kefir usan sus propias etiquetas `v*`.
 - Abre una pull request; la CI de Kefir tiene que pasar antes de hacer el merge.

@@ -1,6 +1,6 @@
 # Third-party notices
 
-Kefir is based on Yogurt, which is MIT licensed; what Kefir adds is MIT licensed with the Commons Clause, and Yogurt's code stays plain MIT (see [LICENSE](LICENSE)). Both include or use third-party software under its own licences.
+Kefir is based on Yogurt. Yogurt's code is MIT licensed, and what Kefir adds is MIT licensed with the Commons Clause (see [LICENSE](LICENSE)). Yogurt and Kefir include or use third-party software under its own licences.
 
 - Licence texts for bundled and statically linked code are in [app/resources/licenses](app/resources/licenses). Installers ship them in a `licenses` folder.
   - Fonts: Bricolage Grotesque (OFL).
