@@ -55,6 +55,28 @@ describe('the profile lock', () => {
     setTimeout(() => writeFileSync(lockFile(p), '424242'), 20)
     expect(await lockProfile(p, { answers: async () => false, settleMs: 100 })).toEqual({ heldBy: 424242 })
   })
+  it('waits while another daemon is taking over the same stale lock, then gives way to the lock it published', async () => {
+    // the other daemon holds the takeover token: whatever this one found stale may already be replaced. Without the
+    // token this one removed the stale lock at once and kept its own, and the other's then replaced it: two daemons
+    const p = profile()
+    const proc = other()
+    try {
+      writeFileSync(lockFile(p), '999999999')
+      writeFileSync(join(p, 'kefird.takeover'), String(proc.pid))
+      setTimeout(() => { rmSync(lockFile(p)); writeFileSync(lockFile(p), String(proc.pid)); rmSync(join(p, 'kefird.takeover')) }, 150)
+      expect(await lockProfile(p, { answers: async () => false, settleMs: 20 })).toEqual({ heldBy: proc.pid })
+      expect(readFileSync(lockFile(p), 'utf8')).toBe(String(proc.pid))
+    } finally { proc.kill() }
+  })
+  it('clears a takeover token left by a daemon that died while taking over', async () => {
+    const p = profile()
+    writeFileSync(lockFile(p), '999999999')
+    writeFileSync(join(p, 'kefird.takeover'), '999999999')
+    aged(join(p, 'kefird.takeover'))
+    expect('release' in await lockProfile(p, { answers: async () => false, settleMs: 20 })).toBe(true)
+    expect(readFileSync(lockFile(p), 'utf8')).toBe(String(process.pid))
+    expect(existsSync(join(p, 'kefird.takeover'))).toBe(false)
+  })
   it('lets exactly one of several daemons started at once on a stale lock through (each its own process)', async () => {
     const p = profile()
     writeFileSync(lockFile(p), '999999999')
