@@ -58,7 +58,6 @@
   "Voice model": "Modelo de voces",
   "the download failed; it is tried again by itself": "la descarga ha fallado; se reintenta sola",
   "Gemma Terms of Use": "Términos de uso de Gemma",
-  "Kefir is MIT licensed with the Commons Clause; it is based on Yogurt (MIT).": "Kefir tiene licencia MIT con la Commons Clause y se basa en Yogurt (MIT).",
   "The models it downloads keep their own licences:": "Los modelos que descarga mantienen sus propias licencias:",
   "Full credits: THIRD_PARTY_NOTICES.md": "Créditos completos: THIRD_PARTY_NOTICES.md",
   "start recording": "empieza a grabar",
@@ -154,5 +153,6 @@
   "The downloaded package is damaged (its checksum is wrong); nothing was changed": "El paquete descargado está dañado (su suma de comprobación no coincide); no se ha cambiado nada",
   "The downloaded package is not Kefir {version} for {target}; nothing was changed": "El paquete descargado no es Kefir {version} para {target}; no se ha cambiado nada",
   "look for a newer Kefir and install it": "busca una versión nueva de Kefir y la instala",
-  "kefird could not be installed again as a service ({error}): kefir daemon install": "No se ha podido volver a instalar kefird como servicio ({error}): kefir daemon install"
+  "kefird could not be installed again as a service ({error}): kefir daemon install": "No se ha podido volver a instalar kefird como servicio ({error}): kefir daemon install",
+  "What Kefir adds is MIT licensed with the Commons Clause; Yogurt's code, which it is based on, stays MIT.": "Lo que añade Kefir tiene licencia MIT con la Commons Clause; el código de Yogurt, en el que se basa, sigue con licencia MIT."
 }
