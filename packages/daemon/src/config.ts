@@ -15,6 +15,9 @@ export const DETECT: readonly Detect[] = ['off', 'notify', 'auto']
 export type KefirState = { detect?: Detect; updates?: { last?: number; latest?: string; url?: string } }
 export const stateFile = (profile: string) => join(profile, 'kefir.json')
 export const settingsFile = (profile: string) => join(profile, 'settings.json')
+/** kefird's socket and log, in the profile (the CLI finds them here too) */
+export const socketFile = (profile: string) => join(profile, 'kefir.sock')
+export const logFile = (profile: string) => join(profile, 'logs', 'kefird.log')
 
 export function loadState(file: string): KefirState {
   try { const s = JSON.parse(readFileSync(file, 'utf8')); return s && typeof s === 'object' ? s : {} } catch { return {} }

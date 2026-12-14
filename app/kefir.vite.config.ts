@@ -8,7 +8,7 @@ import { defineConfig } from 'vite'
  * out/main. Packages stay in node_modules; `electron` is an empty stand-in.
  *   pnpm -C app exec vite build -c kefir.vite.config.ts && YOGURT_FAKE=1 node app/out/kefir/smoke.js
  * kefird (packages/daemon) is built here too, as out/kefir/kefird.js, with the workers it forks (engine.js, voices.js)
- * and its end-to-end check (e2e-meeting.js).
+ * and its end-to-end check (e2e-meeting.js); the CLI (packages/cli) as out/kefir/kefir.js, with its own (e2e-cli.js).
  */
 const cjsShim = [
   "import __kefir_module__ from 'node:module'",
@@ -29,6 +29,7 @@ export default defineConfig({
       input: {
         smoke: resolve(import.meta.dirname, 'src/kefir/smoke.ts'), kefird: resolve(import.meta.dirname, '../packages/daemon/src/main.ts'),
         'e2e-meeting': resolve(import.meta.dirname, '../packages/daemon/e2e/meeting.ts'),
+        kefir: resolve(import.meta.dirname, '../packages/cli/src/main.ts'), 'e2e-cli': resolve(import.meta.dirname, '../packages/cli/e2e/cli.ts'),
         engine: resolve(import.meta.dirname, 'src/engine/worker.ts'), voices: resolve(import.meta.dirname, 'src/main/voices/worker.ts'),
       },
       output: { format: 'es', entryFileNames: '[name].js', chunkFileNames: '[name]-[hash].js', banner: cjsShim },

@@ -6,13 +6,15 @@ export class DaemonError extends Error {
 }
 /** nothing answers on the socket: the daemon is not running (the CLI exits with 2 then) */
 export class NoDaemonError extends Error {}
+/** kefird is there but did not answer in time (hung, or far too busy): the CLI counts it as not available (exit 2) */
+export class DaemonTimeoutError extends Error {}
 
 /** One request to kefird over its socket, and its result */
 export function call<T = unknown>(socketPath: string, method: string, params?: Record<string, unknown>, o: { timeoutMs?: number } = {}): Promise<T> {
   return new Promise((resolve, reject) => {
     const socket = createConnection(socketPath)
     let buffer = '', connected = false
-    const timer = setTimeout(() => finish(() => reject(new Error(`kefird did not answer ${method} in ${(o.timeoutMs ?? 30_000) / 1000} s`))), o.timeoutMs ?? 30_000)
+    const timer = setTimeout(() => finish(() => reject(new DaemonTimeoutError(`kefird did not answer ${method} in ${(o.timeoutMs ?? 30_000) / 1000} s`))), o.timeoutMs ?? 30_000)
     const finish = (fn: () => void) => { clearTimeout(timer); socket.destroy(); fn() }
     socket.setEncoding('utf8')
     socket.on('connect', () => {

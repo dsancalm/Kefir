@@ -2,7 +2,7 @@
 
 # kefird, Kefir's daemon
 
-`kefird` (`packages/daemon`) runs Yogurt's meeting core without Electron and serves it on a local socket. The `kefir` CLI talks only to it.
+`kefird` (`packages/daemon`) runs Yogurt's meeting core without Electron and serves it on a local socket. The [`kefir` CLI](cli.md) talks only to it.
 
 ```sh
 pnpm -C app native                                    # the native helpers, once
@@ -26,7 +26,7 @@ node app/out/kefir/kefird.js uninstall
 
 ## API
 
-JSON-RPC 2.0 on `kefir.sock` in the profile (mode `0600`), one JSON message per line each way. Errors: code `1` when the request is refused (for example "Already recording"), JSON-RPC's own negative codes otherwise. While kefird stops (saving a recording) only `ping` is answered; everything else gets code `1` "kefird is stopping", and a kefird started meanwhile leaves: wait for the process to exit before starting it again.
+JSON-RPC 2.0 on `kefir.sock` in the profile (mode `0600`), one JSON message per line each way (no batches). Errors: code `1` when the request is refused (for example "Already recording"), JSON-RPC's own negative codes otherwise. While kefird stops (saving a recording) only `ping` is answered; everything else gets code `1` "kefird is stopping" with data `{"stopping": true}`, and a kefird started meanwhile leaves: wait for the process to exit before starting it again (`kefir daemon stop` does).
 
 | Method | Params | Result |
 | --- | --- | --- |
@@ -44,4 +44,5 @@ JSON-RPC 2.0 on `kefir.sock` in the profile (mode `0600`), one JSON message per 
 | `backup.export` | `path` (absolute) | a zip in Yogurt's backup format |
 | `backup.import` | `path` (absolute) | meetings added and skipped |
 | `update.check` | | the newest version and whether it is newer |
+| `doctor` | | the helpers this build runs, and on a Mac the microphone and call-audio permissions as kefird has them |
 | `shutdown` | | stops cleanly |

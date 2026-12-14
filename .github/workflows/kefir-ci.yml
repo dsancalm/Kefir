@@ -1,4 +1,4 @@
-# Kefir's own CI: typecheck, unit tests, the native helpers build and start, Yogurt's core runs without Electron, on the two platforms Kefir v1 supports
+# Kefir's own CI: typecheck, unit tests, the native helpers build and start, Yogurt's core runs without Electron, kefird and the kefir CLI end to end, on the two platforms Kefir v1 supports
 # (Linux x86_64 and macOS on Apple silicon). Yogurt's own workflows stay in the repo for easy merges but should be
 # disabled in this repository's Actions settings (see docs/kefir/upstream.md).
 name: Kefir CI
@@ -84,3 +84,8 @@ jobs:
         # Kefir phase 3: the daemon, driven through its socket as the CLI will be: models, start, stop, transcript, notes,
         # call detection, SIGTERM, backups, the voices worker (packages/daemon/e2e/meeting.ts, built in the step above)
         run: node app/out/kefir/e2e-meeting.js
+      - name: kefir CLI end to end (fake meeting)
+        # Kefir phase 4: the built CLI (app/out/kefir/kefir.js) drives a real kefird as a person would: daemon start and
+        # stop, start, stop and show, list, export, config, devices, doctor, backup, rm, Spanish output, exit codes
+        # (packages/cli/e2e/cli.ts, built in the step above)
+        run: node app/out/kefir/e2e-cli.js
