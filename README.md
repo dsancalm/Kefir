@@ -24,9 +24,9 @@ kefir start            # the first recording downloads the models
 ```
 
 - **Updates:** kefird checks once a day and `kefir status` says when there is a new version; `kefir update` installs it (the version before stays in `~/.kefir/versions`; `kefir update --to <version>` installs a given one, such as a beta, or goes back after a backup: [docs/kefir/release.md](docs/kefir/release.md)).
-- **macOS:** Kefir is not signed by Apple. Installed with the command above it runs as it is; a package downloaded with a browser needs `xattr -dr com.apple.quarantine <folder>` first. macOS asks for the microphone and the system audio the first time Kefir records, for Kefir: kefird runs under `Kefir.app`, in the installed package, which also shows as Kefir in Login Items; `kefir doctor` says what is missing.
+- **macOS:** Kefir is not signed by Apple. Installed with the command above it runs as it is; a package downloaded with a browser needs `xattr -dr com.apple.quarantine <folder>` first. macOS asks for the microphone and the system audio the first time Kefir records, for Kefir: kefird runs under `Kefir.app`, in the installed package; `kefir doctor` says what is missing.
 - **Where it keeps things:** everything is in `~/.kefir`: the versions, your meetings, the models, the logs and the backups `kefir update --to` makes before going back.
-- **Uninstall:** `kefir daemon stop; kefir daemon uninstall; rm -rf ~/.kefir ~/.local/bin/kefir`. That removes your meetings and the models too: move out of `~/.kefir` (or `kefir backup export`) whatever you want to keep first. On a Mac, remove Kefir from System Settings → Privacy & Security (Microphone, Screen & System Audio Recording) if you like.
+- **Uninstall:** `kefir daemon stop; kefir daemon uninstall; rm -rf ~/.kefir ~/.local/bin/kefir`. That removes your meetings and the models too: move out of `~/.kefir` (or save with `kefir backup export <file.zip>`) whatever you want to keep first. Kefir 0.1.0 kept its profile in `~/Library/Application Support/Kefir` (Linux: `~/.local/share/kefir`); 0.1.1 and later don't read it, so move what you want from it into `~/.kefir` with kefird stopped, or delete it. On a Mac, remove Kefir from System Settings → Privacy & Security (Microphone, Screen & System Audio Recording) if you like.
 
 ## What it does (v0.1)
 

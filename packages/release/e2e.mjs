@@ -37,7 +37,7 @@ const home = join(work, 'kefir'), bin = join(work, 'bin'), profile = join(work, 
 const env = { ...process.env, LANG: 'C', LC_ALL: '', LC_MESSAGES: '', KEFIR_HOME: home, KEFIR_BIN_DIR: bin, KEFIR_DOWNLOAD_BASE: `file://${release}`,
   KEFIR_FAKE: '1', KEFIR_USER_DATA: profile, KEFIR_LANGUAGES: 'en-US', KEFIR_NO_UPDATE_CHECK: '1' }
 const sh = (cmd, args, extra = {}) => new Promise((resolve) => {
-  execFile(cmd, args, { env: { ...env, ...extra }, timeout: 300_000, maxBuffer: 1 << 24 }, (err, out, errOut) => resolve({ code: err ? (typeof err.code === 'number' ? err.code : -1) : 0, out, err: errOut }))
+  execFile(cmd, args, { env: { ...env, ...extra }, timeout: 300_000, maxBuffer: 1 << 24 }, (err, out, errOut) => resolve({ code: err ? (typeof err.code === 'number' ? err.code : -1) : 0, signal: err?.signal ?? null, out, err: errOut }))
 })
 const kefir = (args, extra) => sh(join(bin, 'kefir'), args, extra)
 const json = async (args, extra) => { const r = await kefir([...args, '--json'], extra); if (r.code !== 0) throw new Error(`kefir ${args.join(' ')} exited ${r.code}: ${r.err}`); return JSON.parse(r.out) }
@@ -163,7 +163,7 @@ async function underKefirApp(pid) {
   let r = await sh(exe, [node, '-e', 'process.exit(3)'])
   check(r.code === 3, `Kefir.app's program ends as its command ended (exit ${r.code}, ${r.err.trim() || 'no errors'})`)
   r = await sh(exe, [node, '-e', 'process.kill(process.pid, "SIGTERM")'])
-  check(r.code === -1 || r.code === 143, `and when its command is ended by a signal (${r.code})`)
+  check(r.signal === 'SIGTERM' || r.code === 143, `and when its command is ended by a signal (${r.signal ?? r.code})`)
   r = await sh('ps', ['-o', 'command=', '-p', (await sh('ps', ['-o', 'ppid=', '-p', String(pid)])).out.trim()])
   check(r.out.trim().startsWith(realpathSync(exe)), `kefir daemon start runs kefird under Kefir.app (its parent: ${r.out.trim()})`)
   // macOS asks for (and keeps) a permission for the responsible process; launchctl procinfo needs root

@@ -7,7 +7,7 @@
 // asking. This program is signed ad hoc, without the hardened runtime, with Kefir's Info.plist; it first starts itself
 // again "disclaimed" (responsible for itself, as LLDB and Chromium start what they debug or launch), so even run from a
 // terminal the permissions are asked for and kept for Kefir, and the Login Items list shows Kefir.
-// Signals that stop it (SIGTERM from launchd or kill, SIGINT, SIGHUP) are passed on to the child; it ends as the child
+// Signals that would stop it (SIGTERM from launchd or kill, SIGINT, SIGHUP, SIGQUIT, SIGUSR1, SIGUSR2) are passed on to the child; it ends as the child
 // ended (its exit code, or the same signal).
 #include <dlfcn.h>
 #include <errno.h>
@@ -68,7 +68,7 @@ int main(int argc, char **argv) {
   memset(&sa, 0, sizeof sa);
   sa.sa_handler = pass_on;
   sigemptyset(&sa.sa_mask);
-  int passed[] = { SIGTERM, SIGINT, SIGHUP, SIGQUIT };
+  int passed[] = { SIGTERM, SIGINT, SIGHUP, SIGQUIT, SIGUSR1, SIGUSR2 };
   sigset_t these, before, none;
   sigemptyset(&these);
   sigemptyset(&none);
@@ -83,6 +83,18 @@ int main(int argc, char **argv) {
   pid_t pid;
   int err = posix_spawnp(&pid, args[0], NULL, &attr, args, environ);
   posix_spawnattr_destroy(&attr);
+  if (err != 0 && args == argv) {
+    // this program could not be started again: the command runs directly instead (as when disclaiming is not there),
+    // rather than kefird not at all, which launchd would retry for ever
+    fprintf(stderr, "Kefir: could not start disclaimed (%s); running %s directly\n", strerror(err), argv[1]);
+    unsetenv(DISCLAIMED);
+    args = argv + 1;
+    posix_spawnattr_init(&attr);
+    posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETSIGMASK);
+    posix_spawnattr_setsigmask(&attr, &none);
+    err = posix_spawnp(&pid, args[0], NULL, &attr, args, environ);
+    posix_spawnattr_destroy(&attr);
+  }
   if (err != 0) {
     fprintf(stderr, "Kefir: could not start %s: %s\n", args[0], strerror(err));
     return 127;
