@@ -25,7 +25,7 @@ kefir start            # la primera grabación descarga los modelos
 
 - **Actualizaciones:** kefird mira una vez al día y `kefir status` avisa cuando hay una versión nueva; `kefir update` la instala (la versión anterior se queda en `~/.kefir/versions`; `kefir update --to <versión>` instala una concreta, como una beta, o vuelve atrás tras una copia de seguridad: [docs/kefir/release.es.md](docs/kefir/release.es.md)).
 - **macOS:** Kefir no está firmado por Apple. Instalado con el comando de arriba funciona tal cual; un paquete descargado con el navegador necesita antes `xattr -dr com.apple.quarantine <carpeta>`. macOS pide permiso para el micrófono y el audio del sistema la primera vez que Kefir graba, probablemente para la app que ejecuta kefird (tu terminal, o node si va como servicio; aún por comprobar); `kefir doctor` dice qué falta.
-- **Desinstalar:** `kefir daemon stop; kefir daemon uninstall; rm -rf ~/.kefir ~/.local/bin/kefir`. Tus reuniones se quedan en `~/Library/Application Support/Kefir` (Linux: `~/.local/share/kefir`) hasta que borres también esa carpeta.
+- **Desinstalar:** `kefir daemon stop; kefir daemon uninstall; rm -rf ~/.kefir ~/.local/bin/kefir`. Tus reuniones se quedan en `~/Library/Application Support/Kefir` (Linux: `~/.local/share/kefir`) hasta que borres también esa carpeta; las copias de seguridad que hace `kefir update --to` antes de volver atrás están en `~/.kefir/backups`, así que sácalas antes si las quieres.
 
 ## Qué hace (v0.1)
 
