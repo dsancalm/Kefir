@@ -26,7 +26,7 @@ git merge upstream/main
 
 ## Yogurt's GitHub workflows
 
-Yogurt's workflows (`ci.yml`, `release.yml`, `preview.yml` and the rest) stay in `.github/workflows` so merges stay simple, but they are meant for Yogurt's own repository. Disable them in this repository under **Actions**, keeping only **Kefir CI** enabled. `release.yml` matters most: it runs on any `v*` tag.
+Yogurt's workflows (`ci.yml`, `release.yml`, `preview.yml` and the rest) stay in `.github/workflows` so merges stay simple, but they are meant for Yogurt's own repository. Disable them in this repository under **Actions**, keeping only **Kefir CI** and **Kefir release** enabled. `release.yml` matters most: it runs on any `v*` tag, as Kefir's own `kefir-release.yml` does ([release.md](release.md)).
 
 ## Yogurt files Kefir changes
 
@@ -38,3 +38,5 @@ Kefir runs Yogurt's core (`app/src/main`) in plain Node, without Electron, with 
 - The modules that looked in `process.resourcesPath` (`capture.ts`, `calendar.ts`, `vocab.ts`, `notificationBridge.ts`, `asr/server.ts`, `asr/speedCheck.ts`, `mcp/index.ts`) use `inResources()` from `app/src/main/resources.ts` instead.
 
 After a merge, look for new uses that need the same edit: `grep -rn "resourcesPath\|utilityProcess" app/src/main`. The ones left in `index.ts` and in the window, tray and dictation code are expected: kefird (`packages/daemon`) does not use them. The CI steps "Yogurt's core in plain Node" and "kefird records a meeting end to end" fail if the meeting core or the daemon stop working without Electron. kefird wires the core itself (`packages/daemon/src/core.ts`, a cut-down `index.ts`): when a merge changes how `index.ts` wires the meeting core (capture, transcription, voices, notes, setup), carry the change over. The CLI (`packages/cli`) reuses Yogurt's Markdown export (`shared/exportNotes.ts`) and its Spanish texts (`shared/locales/es.json`); the step "kefir CLI end to end" fails if a merge changes either in a way the CLI does not expect.
+
+Kefir's package (`packages/release/package.mjs`) builds `yogurt-audio` and `yogurt-mac` again with Kefir's own `Info.plist` (`packages/release/macos`), using the same `swiftc` command as `app/scripts/native.sh`. When a merge changes that command, the Swift files a helper is built from, or the permission texts in Yogurt's `Info.plist` files, carry the change over. The package takes app/package.json's `dependencies` as they are: a new one is shipped by itself, and the package fails if the build imports a package that is not among them.

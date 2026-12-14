@@ -1,0 +1,44 @@
+<div align="center"><a href="release.md">English</a><span> · </span><strong>Español</strong></div>
+
+# Las versiones publicadas de Kefir
+
+Una versión publicada es un paquete por sistema, con Node.js dentro, más `SHA256SUMS` e `install.sh`, en GitHub Releases:
+
+| Fichero | Qué es |
+| --- | --- |
+| `kefir-darwin-arm64.tar.gz` | macOS 14.4 o posterior, Apple Silicon |
+| `kefir-linux-x64.tar.gz` | Linux x86_64 (glibc 2.39 o posterior: Ubuntu 24.04, Fedora 40) |
+| `SHA256SUMS` | el sha256 de los paquetes, que comprueban `install.sh` y `kefir update` |
+| `install.sh` | la instalación en una línea del README |
+
+Los nombres no cambian nunca, así que `releases/latest/download/<fichero>` siempre da el más reciente.
+
+## Cómo se publica una
+
+1. Pon la nueva versión en `packages/cli/package.json` y `packages/daemon/package.json` (la misma en los dos) y fusiónalo en `main`.
+2. Etiqueta ese commit y sube la etiqueta: `git tag v0.1.0 && git push origin v0.1.0`.
+3. **Kefir release** (`.github/workflows/kefir-release.yml`) compila los dos paquetes con todos los helpers, instala y actualiza cada uno de punta a punta (`packages/release/e2e.mjs`) y crea un **borrador** de versión con los cuatro ficheros.
+4. Revisa el borrador en GitHub y publícalo. Hasta entonces nadie lo ve: `install.sh` y `kefir update` leen `releases/latest`, que no incluye los borradores.
+
+Ejecutado a mano (Actions → Kefir release → Run workflow) solo compila y adjunta los paquetes a la ejecución. El `release.yml` de Yogurt también arranca con las etiquetas `v*`, así que tiene que seguir desactivado ([upstream.es.md](upstream.es.md)).
+
+## Qué lleva un paquete
+
+```
+kefir-<versión>-<sistema>/
+  bin/kefir              el comando: ejecuta app/out/kefir/kefir.js con node/bin/node (packages/release/kefir.sh)
+  node/                  Node.js (versión y sha256 fijados en package.mjs) y su licencia
+  app/out/kefir/         kefir, kefird y sus procesos auxiliares (app/kefir.vite.config.ts)
+  app/node_modules/      las dependencies de app/package.json, solo con los binarios de este sistema
+  app/resources/         los helpers, el modelo VAD, el clip de la prueba de velocidad, las licencias (Linux: la lista de palabras)
+  kefir-release.json     versión, sistema y commit
+  LICENSE, THIRD_PARTY_NOTICES.md, README.md, README.es.md
+```
+
+- En macOS `yogurt-audio` (la grabadora) y `yogurt-mac` se compilan con el `Info.plist` de Kefir (`packages/release/macos`), para que los avisos de permisos hablen de Kefir, y se firman ad hoc como `io.github.dsancalm.kefir.audio-helper` y `io.github.dsancalm.kefir.mac-helper`. No hay Apple Developer ID: macOS puede volver a pedir los permisos tras una actualización, porque cada compilación es una firma nueva.
+- En Linux se quedan fuera las compilaciones CUDA de node-llama-cpp para el modelo de notas (unos 520 MB); una tarjeta NVIDIA se usa mediante Vulkan.
+- `node packages/release/package.mjs` crea el paquete del ordenador en el que se ejecuta, después de `pnpm install`, `pnpm -C app native` y la compilación de Kefir; `node packages/release/e2e.mjs` lo comprueba. La CI de Kefir ejecuta los dos en cada pull request (en Linux con `--partial`, sin whisper-server ni parakeet-server, que no compila).
+
+## Una vez instalado
+
+`install.sh` pone un paquete en `~/.kefir/versions/<versión>`, apunta el enlace `~/.kefir/current` a él y enlaza `~/.local/bin/kefir` a `~/.kefir/current/bin/kefir`. `KEFIR_HOME`, `KEFIR_BIN_DIR` y `KEFIR_VERSION` cambian dónde y qué. `kefir update` añade la versión nueva al lado, cambia `current` de una vez y conserva la anterior. El servicio de kefird (`kefir daemon install`) apunta a los ficheros de su versión, por eso `kefir update` lo vuelve a escribir.

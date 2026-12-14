@@ -45,6 +45,7 @@ import { platformOf } from '../../../app/src/shared/platform'
 import { matchLocale } from '../../../app/src/shared/i18n'
 import type { Track } from '../../../app/src/main/capture'
 import { retrySetup } from './setupRetry'
+import { asKefir } from './brand'
 import { defaultSpoken, settingsFile as settingsOf, speakersOn, systemLanguages } from './config'
 
 export type Core = ReturnType<typeof createCore>
@@ -215,7 +216,7 @@ export function createCore(o: { profile: string; workerDir: string }) {
   return {
     store, setup, voicesModel, settingsFile,
     /** the models' state; 'idle' until the first recording needs them (nothing is checked or downloaded before) */
-    models: () => setupStarted ? setup.state : { phase: 'idle' as const },
+    models: () => setupStarted ? asKefir(setup.state) : { phase: 'idle' as const },
     /** a meeting being recorded, or null */
     active: activeMeeting,
     /** starts recording (the models start downloading the first time) */

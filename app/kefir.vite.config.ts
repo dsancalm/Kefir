@@ -1,5 +1,6 @@
 import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
+import app from './package.json'
 
 /**
  * Kefir: Yogurt's core (src/main) built for plain Node, without Electron, into out/kefir/ (next to out/main, so the
@@ -9,6 +10,8 @@ import { defineConfig } from 'vite'
  *   pnpm -C app exec vite build -c kefir.vite.config.ts && YOGURT_FAKE=1 node app/out/kefir/smoke.js
  * kefird (packages/daemon) is built here too, as out/kefir/kefird.js, with the workers it forks (engine.js, voices.js)
  * and its end-to-end check (e2e-meeting.js); the CLI (packages/cli) as out/kefir/kefir.js, with its own (e2e-cli.js).
+ * As electron-vite does for the app, only app/package.json's dependencies stay in node_modules (native code, big
+ * packages); everything else is bundled, so a Kefir release ships just those (packages/release/package.mjs).
  */
 const cjsShim = [
   "import __kefir_module__ from 'node:module'",
@@ -19,6 +22,7 @@ const cjsShim = [
 
 export default defineConfig({
   resolve: { alias: { electron: resolve(import.meta.dirname, 'src/kefir/electron.ts') } },
+  ssr: { noExternal: true, external: Object.keys(app.dependencies) },
   build: {
     ssr: true,
     outDir: 'out/kefir',

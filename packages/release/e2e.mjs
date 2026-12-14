@@ -1,0 +1,144 @@
+#!/usr/bin/env node
+// Kefir phase 5, end to end: the package package.mjs made for this computer is installed with install.sh (from a folder
+// standing in for the GitHub release) and updated with `kefir update` (from a local server standing in for GitHub's API),
+// as a person would. kefird runs from the package in fake mode. Run by Kefir CI on Linux and macOS, and by a release:
+//   node packages/release/package.mjs [--partial] && node packages/release/e2e.mjs
+// Nothing outside a temporary folder is touched (no service is installed). Exits 0 when every check passes.
+import { execFile } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { copyFileSync, cpSync, createReadStream, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const repo = join(here, '..', '..')
+const target = process.platform === 'darwin' ? 'darwin-arm64' : 'linux-x64'
+const asset = `kefir-${target}.tar.gz`
+const archive = join(repo, 'app', 'out', 'release', asset)
+const version = JSON.parse(readFileSync(join(repo, 'packages', 'cli', 'package.json'), 'utf8')).version
+const OLD = '0.0.9'
+
+const failures = []
+const check = (ok, what) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures.push(what) }
+const sha = (f) => createHash('sha256').update(readFileSync(f)).digest('hex')
+
+const work = mkdtempSync(join(tmpdir(), 'kefir-release-e2e-'))
+const release = join(work, 'release')
+mkdirSync(release)
+copyFileSync(archive, join(release, asset))
+copyFileSync(join(here, 'install.sh'), join(release, 'install.sh'))
+const sums = `${sha(archive)}  ${asset}\n`
+writeFileSync(join(release, 'SHA256SUMS'), sums)
+
+const home = join(work, 'kefir'), bin = join(work, 'bin'), profile = join(work, 'profile')
+const env = { ...process.env, LANG: 'C', LC_ALL: '', LC_MESSAGES: '', KEFIR_HOME: home, KEFIR_BIN_DIR: bin, KEFIR_DOWNLOAD_BASE: `file://${release}`,
+  YOGURT_FAKE: '1', YOGURT_USER_DATA: profile, KEFIR_LANGUAGES: 'en-US', KEFIR_NO_UPDATE_CHECK: '1' }
+const sh = (cmd, args, extra = {}) => new Promise((resolve) => {
+  execFile(cmd, args, { env: { ...env, ...extra }, timeout: 300_000, maxBuffer: 1 << 24 }, (err, out, errOut) => resolve({ code: err ? (typeof err.code === 'number' ? err.code : -1) : 0, out, err: errOut }))
+})
+const kefir = (args, extra) => sh(join(bin, 'kefir'), args, extra)
+const json = async (args, extra) => { const r = await kefir([...args, '--json'], extra); if (r.code !== 0) throw new Error(`kefir ${args.join(' ')} exited ${r.code}: ${r.err}`); return JSON.parse(r.out) }
+const current = () => readlinkSync(join(home, 'current'))
+/** fake mode plays e2e/fixtures as the mic and the call; a package has no tests in it, so they are added for this check */
+const withFixtures = (v) => cpSync(join(repo, 'app', 'e2e', 'fixtures'), join(home, 'versions', v, 'app', 'e2e', 'fixtures'), { recursive: true })
+
+// a stand-in for GitHub's releases/latest, serving the package and its checksums
+let served = { tag: `v${version}`, sums }
+const server = createServer((req, res) => {
+  const base = `http://127.0.0.1:${server.address().port}`
+  if (req.url === '/releases/latest') {
+    res.setHeader('content-type', 'application/json')
+    res.end(JSON.stringify({ tag_name: served.tag, html_url: `${base}/releases/tag/${served.tag}`, assets: [
+      { name: asset, browser_download_url: `${base}/download/${asset}` }, { name: 'SHA256SUMS', browser_download_url: `${base}/download/SHA256SUMS` }] }))
+  } else if (req.url === `/download/${asset}`) {
+    res.setHeader('content-length', String(statSync(archive).size))
+    createReadStream(archive).pipe(res)
+  } else if (req.url === '/download/SHA256SUMS') res.end(served.sums)
+  else { res.statusCode = 404; res.end() }
+})
+
+async function main() {
+  console.log(`work: ${work}`)
+  // install.sh: the package, checked, in versions/<version>, current pointing at it, kefir linked in the bin folder
+  let r = await sh('sh', [join(release, 'install.sh')])
+  check(r.code === 0 && r.out.includes(`Kefir ${version} is installed`), `install.sh installs Kefir ${version} (${r.err.trim() || 'no errors'})`)
+  check(current() === join('versions', version) && lstatSync(join(bin, 'kefir')).isSymbolicLink(), 'current points at the version, and kefir is linked through it')
+  check(r.out.includes('is not in your PATH'), 'install.sh says how to put the bin folder in PATH')
+  check((await json(['--version'])).version === version, `kefir --version says ${version}, run through the link with the Node inside`)
+  r = await sh('sh', [join(release, 'install.sh')])
+  check(r.code === 0 && r.out.includes('installed already'), 'install.sh again: already installed, kefir update is the way')
+  r = await sh('sh', [join(release, 'install.sh')], { LANG: 'es_ES.UTF-8' })
+  check(r.out.includes('Kefir ya está instalado'), 'install.sh speaks Spanish when the system does')
+  // a damaged download is never installed
+  const bad = join(work, 'bad-release')
+  cpSync(release, bad, { recursive: true })
+  writeFileSync(join(bad, 'SHA256SUMS'), `${'0'.repeat(64)}  ${asset}\n`)
+  r = await sh('sh', [join(release, 'install.sh')], { KEFIR_HOME: join(work, 'kefir-bad'), KEFIR_BIN_DIR: join(work, 'bin-bad'), KEFIR_DOWNLOAD_BASE: `file://${bad}` })
+  check(r.code === 1 && r.err.includes('damaged') && !existsSync(join(work, 'kefir-bad', 'current')) && !existsSync(join(work, 'bin-bad', 'kefir')), 'install.sh refuses a download whose checksum is wrong, and installs nothing')
+
+  // kefird runs from the package
+  withFixtures(version)
+  r = await kefir(['daemon', 'start'])
+  check(r.code === 0, `kefir daemon start runs kefird from the package (${r.err.trim() || 'ok'})`)
+  let s = await json(['status'])
+  check(s.version === version && s.fake === true, `kefird ${s.version} answers`)
+  check((await kefir(['daemon', 'stop'])).code === 0, 'kefir daemon stop')
+
+  // an older Kefir, installed the same way: a copy of this one that says it is 0.0.9
+  const old = join(home, 'versions', OLD)
+  cpSync(join(home, 'versions', version), old, { recursive: true, verbatimSymlinks: true })
+  for (const f of ['kefir.js', 'kefird.js']) {
+    const file = join(old, 'app', 'out', 'kefir', f), js = readFileSync(file, 'utf8')
+    if (!js.includes(`version: "${version}"`)) throw new Error(`${f} has no version: "${version}" to change`)
+    writeFileSync(file, js.replace(`version: "${version}"`, `version: "${OLD}"`))
+  }
+  writeFileSync(join(old, 'kefir-release.json'), JSON.stringify({ version: OLD, target }))
+  rmSync(join(home, 'current'))
+  symlinkSync(join('versions', OLD), join(home, 'current'))
+  check((await json(['--version'])).version === OLD, `the older Kefir says ${OLD}`)
+  r = await kefir(['daemon', 'start'])
+  s = await json(['status'])
+  check(s.version === OLD, `kefird ${OLD} is running`)
+
+  await new Promise((ok) => server.listen(0, '127.0.0.1', ok))
+  const api = { KEFIR_RELEASES_URL: `http://127.0.0.1:${server.address().port}/releases/latest` }
+  // not during a recording: stopping kefird would end it
+  await json(['start', '--title', 'Update check'])
+  r = await kefir(['update'], api)
+  check(r.code === 1 && r.err.includes('being recorded') && current() === join('versions', OLD), `kefir update waits for the recording to stop, and changes nothing (${r.err.trim()})`)
+  check(!existsSync(join(home, 'versions', version)), 'the version it had unpacked is removed again')
+  await json(['stop'])
+  // a damaged download changes nothing
+  served = { tag: `v${version}`, sums: `${'0'.repeat(64)}  ${asset}\n` }
+  r = await kefir(['update'], api)
+  check(r.code === 1 && r.err.includes('damaged') && current() === join('versions', OLD), 'kefir update refuses a download whose checksum is wrong, and changes nothing')
+  check((await json(['status'])).version === OLD, 'kefird was left running')
+  // the update
+  served = { tag: `v${version}`, sums }
+  r = await kefir(['update'], api)
+  check(r.code === 0 && r.out.includes(`Kefir ${version} is installed (it was ${OLD})`), `kefir update installs ${version} (${(r.out + r.err).trim().split('\n').join(' / ')})`)
+  check(current() === join('versions', version), 'current points at the new version')
+  check((await json(['--version'])).version === version, `kefir --version says ${version}`)
+  withFixtures(version)
+  s = await json(['status'])
+  check(s.version === version, `kefird was started again on ${version} (it is ${s.version})`)
+  check(readdirSync(join(home, 'versions')).sort().join(' ') === [OLD, version].sort().join(' '), 'the version before is kept, for going back')
+  r = await kefir(['update'], api)
+  check(r.code === 0 && r.out.includes(`Kefir ${version} is the newest version`), 'kefir update again: nothing newer')
+  // the meeting recorded before the update is still there, under the new version
+  const list = await json(['list'])
+  check(list.some((m) => m.title === 'Update check'), 'the meeting recorded before the update is in kefir list')
+  check((await kefir(['daemon', 'stop'])).code === 0, 'kefir daemon stop')
+}
+
+let code = 0
+try { await main() } catch (e) { console.error(e); code = 1 } finally {
+  server.close()
+  await sh(join(bin, 'kefir'), ['daemon', 'stop']).catch(() => {})
+  try { rmSync(work, { recursive: true, force: true }) } catch { /* a kefird still going leaves it */ }
+}
+if (failures.length) { console.error(`\n${failures.length} check(s) failed:\n  ${failures.join('\n  ')}`); code = 1 }
+else if (!code) console.log('\nevery check passed')
+process.exit(code)

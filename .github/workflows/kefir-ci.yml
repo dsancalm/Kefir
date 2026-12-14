@@ -1,4 +1,5 @@
-# Kefir's own CI: typecheck, unit tests, the native helpers build and start, Yogurt's core runs without Electron, kefird and the kefir CLI end to end, on the two platforms Kefir v1 supports
+# Kefir's own CI: typecheck, unit tests, the native helpers build and start, Yogurt's core runs without Electron, kefird and the kefir CLI end to end,
+# Kefir's package installed and updated, on the two platforms Kefir v1 supports
 # (Linux x86_64 and macOS on Apple silicon). Yogurt's own workflows stay in the repo for easy merges but should be
 # disabled in this repository's Actions settings (see docs/kefir/upstream.md).
 name: Kefir CI
@@ -89,3 +90,10 @@ jobs:
         # stop, start, stop and show, list, export, config, devices, doctor, backup, rm, Spanish output, exit codes
         # (packages/cli/e2e/cli.ts, built in the step above)
         run: node app/out/kefir/e2e-cli.js
+      - name: Kefir's package, installed and updated (fake meeting)
+        # Kefir phase 5: the package for this computer with Node.js inside (packages/release/package.mjs; on Linux without
+        # whisper-server, parakeet-server and the VAD model, which this CI doesn't build: kefir-release.yml builds them),
+        # then install.sh and kefir update end to end (packages/release/e2e.mjs)
+        run: |
+          node packages/release/package.mjs ${{ runner.os == 'Linux' && '--partial' || '' }}
+          node packages/release/e2e.mjs

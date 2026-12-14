@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleIdentifier</key><string>io.github.dsancalm.kefir.mac-helper</string>
+  <key>CFBundleName</key><string>Kefir</string>
+  <key>NSMicrophoneUsageDescription</key><string>Kefir records your voice in meetings so it can write the transcript and your notes. Nothing leaves your Mac.</string>
+  <key>NSAudioCaptureUsageDescription</key><string>Kefir records the sound of your calls so it can write down what others say. Nothing leaves your Mac.</string>
+  <key>NSAppleEventsUsageDescription</key><string>Kefir checks the browser tab's name to tell when you're in a call.</string>
+</dict></plist>

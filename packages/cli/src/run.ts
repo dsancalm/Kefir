@@ -2,9 +2,10 @@
  * kefir, Kefir's command line: every command talks to kefird over its socket (packages/daemon), except `daemon logs`,
  * `--version` and `help`. Every command takes --json. Exit codes: 0 done, 1 error, 2 kefird is not running (or stopping).
  */
+import { execFile } from 'node:child_process'
 import { existsSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
-import { parseArgs, type ParseArgsConfig } from 'node:util'
+import { basename, join, resolve } from 'node:path'
+import { parseArgs, promisify, type ParseArgsConfig } from 'node:util'
 import pkg from '../package.json'
 import catalog from '../../../catalog/catalog.json'
 import { userDataDir } from '../../../app/src/main/paths'
@@ -14,9 +15,11 @@ import type { MicsView } from '../../../app/src/shared/types'
 import { call, DaemonError, DaemonTimeoutError, NoDaemonError } from '../../daemon/src/client'
 import { logFile, socketFile, systemLanguages } from '../../daemon/src/config'
 import { install, installedService, serviceEnv, uninstall } from '../../daemon/src/service'
+import { newer, RELEASES_URL } from '../../daemon/src/updates'
 import { isStopping, outLog, startDaemon, status, stopDaemon } from './daemonctl'
 import { configText, devicesText, doctorText, exportText, listText, pendingNote, percent, shortId, showText, statusText, type Check, type Shown, type Status } from './format'
 import { cliLanguage, t, useLanguage } from './i18n'
+import { fetchPackage, installation, latestRelease, prune, switchTo, unpack } from './update'
 
 export const VERSION: string = pkg.version
 
@@ -256,16 +259,14 @@ const COMMANDS: Record<string, Command> = {
     options: { check: { type: 'boolean' } },
     async run(c) {
       need(c, 0, 'kefir update [--check]')
+      if (!c.values.check) return installUpdate(c)
       const asked = Date.now()
       const u = await ask<{ current: string; latest: string | null; available: boolean; url: string | null; checkedAt: number | null }>(c, 'update.check')
       // kefird keeps the last answer when GitHub can't be reached: an old one is no answer to this question
       if (!u.checkedAt || u.checkedAt < asked) throw new Error(t('Could not reach GitHub to look for a newer Kefir (kefir daemon logs says why)'))
       if (!u.available) { print(c, u, t('Kefir {current} is the newest version', { current: u.current })); return 0 }
-      const out = t('Kefir {latest} is out (this is {current})', { latest: u.latest!, current: u.current }) + (u.url ? `\n${u.url}` : '')
-      if (c.values.check) { print(c, u, out); return 0 }
-      // installing it from here comes with Kefir's packages (phase 5 of the plan)
-      print(c, u, `${out}\n${t('kefir update cannot install it yet: download it from the page above')}`)
-      return 1
+      print(c, u, `${t('Kefir {latest} is out (this is {current})', { latest: u.latest!, current: u.current })}${u.url ? `\n${u.url}` : ''}\n${t('Install it with: kefir update')}`)
+      return 0
     },
   },
   doctor: {
@@ -327,6 +328,60 @@ async function doctor(c: Ctx): Promise<{ checks: Check[]; running: boolean }> {
   return { checks, running: true }
 }
 
+/**
+ * `kefir update`: the newest release, in place of this one when install.sh installed it (update.ts). Nothing changes
+ * until the new version is downloaded, checked and runs; then `current` moves to it and kefird is started again on it
+ * (its service rewritten for it, when installed as one). Not during a recording: stopping kefird would end it.
+ */
+async function installUpdate(c: Ctx): Promise<number> {
+  // app/out/kefir/kefir.js: the package's root is three folders up
+  const root = resolve(__dirname, '..', '..', '..')
+  const here = installation(root)
+  if (!here) throw new Error(t('This Kefir was not installed with install.sh, so kefir update cannot replace it: update it the way you installed it'))
+  const release = await latestRelease({ url: process.env.KEFIR_RELEASES_URL ?? RELEASES_URL, target: here.built.target })
+  if (!release || !newer(release.version, VERSION)) {
+    print(c, { current: VERSION, latest: release?.version ?? null, installed: false }, t('Kefir {current} is the newest version', { current: VERSION }))
+    return 0
+  }
+  const say = (s: string) => { if (!c.json) c.io.err(s) }
+  say(t('Downloading Kefir {version}...', { version: release.version }))
+  const downloads = join(here.home, '.download')
+  let dest: string
+  try {
+    const archive = await fetchPackage({ release, target: here.built.target, dir: downloads })
+    dest = unpack(archive, join(here.home, 'versions'), { version: release.version, target: here.built.target })
+  } finally { rmSync(downloads, { recursive: true, force: true }) }
+  const kefir = join(dest, 'bin', 'kefir')
+  const exec = promisify(execFile)
+  // the new one runs here before anything changes
+  let said: string | undefined
+  try { said = (JSON.parse((await exec(kefir, ['--version', '--json'], { timeout: 60_000 })).stdout) as { version?: string }).version } catch { /* below */ }
+  if (said !== release.version) {
+    rmSync(dest, { recursive: true, force: true })
+    throw new Error(t('Kefir {version} does not run on this computer; nothing was changed', { version: release.version }))
+  }
+  let s: Status | null = null
+  try { s = await status(c.profile) } catch (e) { if (!isStopping(e)) throw e }
+  if (s?.recording) {
+    rmSync(dest, { recursive: true, force: true })
+    throw new Error(t('A meeting is being recorded. Stop it first (kefir stop), then update'))
+  }
+  const wasRunning = await stopDaemon(c.profile)
+  const service = installedService()
+  switchTo(here.home, release.version)
+  prune(here.home, [release.version, basename(root)])
+  // kefird again, on the new version (as before: by hand, or as a service, whose file now names the new version's files)
+  let restarted: string | null = null
+  if (service || wasRunning) {
+    try { await exec(kefir, ['daemon', service ? 'install' : 'start'], { timeout: 120_000 }) } catch (e) {
+      restarted = t('kefird could not be started again ({error}): kefir daemon start', { error: ((e as { stderr?: string }).stderr || (e as Error).message).trim().split('\n').pop() ?? '' })
+    }
+  }
+  print(c, { current: release.version, previous: VERSION, installed: true, daemon: restarted ? 'failed' : service ? 'service' : wasRunning ? 'started' : 'not running' },
+    [t('Kefir {latest} is installed (it was {current})', { latest: release.version, current: VERSION }), ...(release.page ? [release.page] : []), ...(restarted ? [restarted] : [])].join('\n'))
+  return restarted ? 1 : 0
+}
+
 /** the models Kefir downloads, from the catalog in this build, with their licences (`kefir --version`) */
 export function modelNotices(): Array<{ name: string; license: string; attribution?: string }> {
   const one = (m: { name: string; license: string; attribution?: string }) => ({ name: m.name, license: m.license, ...(m.attribution ? { attribution: m.attribution } : {}) })
@@ -352,7 +407,7 @@ export function helpText(): string {
     [t('backup export|import <file.zip>'), t("a backup in Yogurt's format")],
     ['daemon start|stop|status|logs', t('kefird, the background service')],
     ['daemon install|uninstall', t('kefird at login (launchd on macOS, systemd --user on Linux)')],
-    ['update [--check]', t('a newer Kefir')],
+    ['update [--check]', t('look for a newer Kefir and install it')],
     ['doctor', t('permissions, helpers, models and socket')],
     ['--version', t('the version and the models’ licences')],
   ]

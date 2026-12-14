@@ -7,9 +7,27 @@ Notas de reuniones privadas y locales desde la terminal. Kefir graba tu micrófo
 
 Kefir es una versión ligera y solo para terminal de [Yogurt](https://github.com/FrigadeHQ/yogurt), de Frigade: conserva la grabación, el reconocimiento de voz y los resúmenes de Yogurt, y prescinde de la app de escritorio. No tiene relación con Frigade ni con la librería Kefir.js.
 
-> **Estado:** en desarrollo. Todavía no hay ninguna versión publicada. Consulta el [plan](#plan) más abajo.
+> **Estado:** en sus inicios. La 0.1 es la primera versión y se está probando en macOS. Consulta el [plan](#plan) más abajo.
 
-## Qué hará (v0.1)
+## Instalación
+
+```sh
+curl -fsSL https://github.com/dsancalm/kefir/releases/latest/download/install.sh | sh
+```
+
+Instala Kefir para tu usuario en `~/.kefir`, con Node.js dentro (no hace falta instalar nada más ni `sudo`), comprobado con las sumas de la versión publicada, y enlaza el comando `kefir` en `~/.local/bin` (si esa carpeta no está en tu `PATH`, te dice cómo añadirla). Después:
+
+```sh
+kefir daemon install   # kefird arranca al iniciar sesión; o kefir daemon start, solo para esta sesión
+kefir doctor           # comprueba lo que necesita Kefir
+kefir start            # la primera grabación descarga los modelos
+```
+
+- **Actualizaciones:** kefird mira una vez al día y `kefir status` avisa cuando hay una versión nueva; `kefir update` la instala (la versión anterior se queda en `~/.kefir/versions`).
+- **macOS:** Kefir no está firmado por Apple. Instalado con el comando de arriba funciona tal cual; un paquete descargado con el navegador necesita antes `xattr -dr com.apple.quarantine <carpeta>`. macOS pide permiso para el micrófono y el audio del sistema la primera vez que Kefir graba.
+- **Desinstalar:** `kefir daemon uninstall && rm -rf ~/.kefir ~/.local/bin/kefir`. Tus reuniones se quedan en `~/Library/Application Support/Kefir` (Linux: `~/.local/share/kefir`) hasta que borres también esa carpeta.
+
+## Qué hace (v0.1)
 
 - `kefir start` / `kefir stop` / `kefir status`: graba el micrófono y el audio del sistema.
 - Transcripción al terminar cada reunión, con los mismos modelos e idiomas que Yogurt (Parakeet, Whisper y, en macOS, Apple Speech), y hablantes separados por su voz.
@@ -17,7 +35,7 @@ Kefir es una versión ligera y solo para terminal de [Yogurt](https://github.com
 - `kefir list`, `show`, `export` (Markdown, JSON, texto) y `rm`.
 - Modelos elegidos según tu equipo y descargados automáticamente la primera vez que hacen falta.
 - Detección de llamadas (Teams, Zoom, Meet y otras): desactivada, aviso o grabación automática.
-- Copias de seguridad compatibles con las de Yogurt y aviso de nuevas versiones desde este repositorio.
+- Copias de seguridad compatibles con las de Yogurt y actualizaciones desde las versiones publicadas en este repositorio (`kefir update`).
 - Un daemon en segundo plano (`kefird`) que puedes arrancar a mano o instalar como servicio al iniciar sesión (launchd o systemd), y quitar del mismo modo.
 - Mensajes en castellano o en inglés, según el idioma del sistema.
 
