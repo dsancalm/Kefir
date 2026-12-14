@@ -151,8 +151,8 @@ if (mac) {
   }
   for (const h of ['whisper-server', 'parakeet-server']) if (existsSync(join(binOut, h))) run('codesign', ['--force', '--sign', '-', '--identifier', `io.github.dsancalm.kefir.${h}`, join(binOut, h)])
   // Kefir.app: what runs kefird (packages/daemon/src/service.ts), so the Mac asks for the microphone and the call's sound
-  // for Kefir, and shows Kefir in Login Items, instead of node (macos/launcher.c says why). Signed ad hoc without the
-  // hardened runtime; its Info.plist names no version, so an update that leaves launcher.c alone builds the same app
+  // for Kefir instead of node (macos/launcher.c says why). Signed ad hoc without the
+  // hardened runtime; its Info.plist names no version, so an update that leaves launcher.c alone should build the same app (with the same Xcode; not checked)
   const bundle = join(root, 'Kefir.app'), exe = join(bundle, 'Contents', 'MacOS', 'Kefir'), appInfo = join(here, 'macos', 'app.plist')
   mkdirSync(dirname(exe), { recursive: true })
   cpSync(appInfo, join(bundle, 'Contents', 'Info.plist'))

@@ -6,7 +6,7 @@
 // Node.js from nodejs.org, whose hardened runtime has no audio-input entitlement, so the microphone was refused without
 // asking. This program is signed ad hoc, without the hardened runtime, with Kefir's Info.plist; it first starts itself
 // again "disclaimed" (responsible for itself, as LLDB and Chromium start what they debug or launch), so even run from a
-// terminal the permissions are asked for and kept for Kefir, and the Login Items list shows Kefir.
+// terminal the permissions are asked for and kept for Kefir (and Login Items should show Kefir, to be confirmed on a Mac).
 // Signals that would stop it (SIGTERM from launchd or kill, SIGINT, SIGHUP, SIGQUIT, SIGUSR1, SIGUSR2) are passed on to the child; it ends as the child
 // ended (its exit code, or the same signal).
 #include <dlfcn.h>
@@ -72,9 +72,10 @@ int main(int argc, char **argv) {
   sigset_t these, before, none;
   sigemptyset(&these);
   sigemptyset(&none);
-  for (size_t i = 0; i < sizeof passed / sizeof passed[0]; i++) { sigaction(passed[i], &sa, NULL); sigaddset(&these, passed[i]); }
+  for (size_t i = 0; i < sizeof passed / sizeof passed[0]; i++) sigaddset(&these, passed[i]);
   // held until the child's pid is known, so a stop that comes while it starts still reaches it; the child starts with none held
   sigprocmask(SIG_BLOCK, &these, &before);
+  for (size_t i = 0; i < sizeof passed / sizeof passed[0]; i++) sigaction(passed[i], &sa, NULL);
   short flags = 0;
   posix_spawnattr_getflags(&attr, &flags);
   posix_spawnattr_setflags(&attr, flags | POSIX_SPAWN_SETSIGMASK);
