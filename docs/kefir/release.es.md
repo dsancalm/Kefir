@@ -35,7 +35,7 @@ kefir-<versión>-<sistema>/
   LICENSE, THIRD_PARTY_NOTICES.md, README.md, README.es.md
 ```
 
-- En macOS `yogurt-audio` (la grabadora) y `yogurt-mac` se compilan con el `Info.plist` de Kefir (`packages/release/macos`), para que los avisos de permisos hablen de Kefir, y se firman ad hoc como `io.github.dsancalm.kefir.audio-helper` y `io.github.dsancalm.kefir.mac-helper`. No hay Apple Developer ID: macOS puede volver a pedir los permisos tras una actualización, porque cada compilación es una firma nueva.
+- En macOS `yogurt-audio` (la grabadora) y `yogurt-mac` se compilan con el `Info.plist` de Kefir (`packages/release/macos`), para que los avisos de permisos puedan hablar de Kefir, y se firman ad hoc como `io.github.dsancalm.kefir.audio-helper` y `io.github.dsancalm.kefir.mac-helper`. Si macOS pide el permiso para el helper o para la app que ejecuta kefird (la terminal, o node como servicio) se comprueba en la fase 6. No hay Apple Developer ID: macOS puede volver a pedir los permisos tras una actualización, porque cada compilación es una firma nueva.
 - En Linux se quedan fuera las compilaciones CUDA de node-llama-cpp para el modelo de notas (unos 520 MB); una tarjeta NVIDIA se usa mediante Vulkan.
 - `node packages/release/package.mjs` crea el paquete del ordenador en el que se ejecuta, después de `pnpm install`, `pnpm -C app native` y la compilación de Kefir; `node packages/release/e2e.mjs` lo comprueba. La CI de Kefir ejecuta los dos en cada pull request (en Linux con `--partial`, sin whisper-server ni parakeet-server, que no compila).
 

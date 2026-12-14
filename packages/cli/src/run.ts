@@ -14,7 +14,7 @@ import type { Meeting } from '../../../app/src/main/store'
 import type { MicsView } from '../../../app/src/shared/types'
 import { call, DaemonError, DaemonTimeoutError, NoDaemonError } from '../../daemon/src/client'
 import { logFile, socketFile, systemLanguages } from '../../daemon/src/config'
-import { install, installedService, serviceEnv, serviceFileEnv, uninstall } from '../../daemon/src/service'
+import { install, installedService, SERVICE_ENV, serviceEnv, serviceFileEnv, uninstall } from '../../daemon/src/service'
 import { newer, RELEASES_URL } from '../../daemon/src/updates'
 import { isStopping, outLog, startDaemon, status, stopDaemon } from './daemonctl'
 import { configText, devicesText, doctorText, exportText, listText, pendingNote, percent, shortId, showText, statusText, type Check, type Shown, type Status } from './format'
@@ -265,7 +265,7 @@ const COMMANDS: Record<string, Command> = {
       // kefird keeps the last answer when GitHub can't be reached: an old one is no answer to this question
       if (!u.checkedAt || u.checkedAt < asked) throw new Error(t('Could not reach GitHub to look for a newer Kefir (kefir daemon logs says why)'))
       if (!u.available) { print(c, u, t('Kefir {current} is the newest version', { current: u.current })); return 0 }
-      print(c, u, `${t('Kefir {latest} is out (this is {current})', { latest: u.latest!, current: u.current })}${u.url ? `\n${u.url}` : ''}\n${t('Install it with: kefir update')}`)
+      print(c, u, `${t('Kefir {latest} is out (this is {current})', { latest: u.latest!, current: u.current })}${u.url ? `\n${u.url}` : ''}${installation(packageRoot()) ? `\n${t('Install it with: kefir update')}` : ''}`)
       return 0
     },
   },
@@ -333,9 +333,11 @@ async function doctor(c: Ctx): Promise<{ checks: Check[]; running: boolean }> {
  * until the new version is downloaded, checked and runs; then `current` moves to it and kefird is started again on it
  * (its service rewritten for it, when installed as one). Not during a recording: stopping kefird would end it.
  */
+/** app/out/kefir/kefir.js: a package's root is three folders up (the repo's, in a build from the repo) */
+const packageRoot = () => resolve(__dirname, '..', '..', '..')
+
 async function installUpdate(c: Ctx): Promise<number> {
-  // app/out/kefir/kefir.js: the package's root is three folders up
-  const root = resolve(__dirname, '..', '..', '..')
+  const root = packageRoot()
   const here = installation(root)
   if (!here) throw new Error(t('This Kefir was not installed with install.sh, so kefir update cannot replace it: update it the way you installed it'))
   const found = await latestRelease({ url: process.env.KEFIR_RELEASES_URL ?? RELEASES_URL, target: here.built.target })
@@ -346,7 +348,11 @@ async function installUpdate(c: Ctx): Promise<number> {
   const release = packageOf(found, here.built.target)
   // kefird as its service runs it: that profile and those helpers, even from a shell set up otherwise
   const service = installedService()
-  if (service) Object.assign(process.env, serviceFileEnv(service))
+  if (service) {
+    // the service's environment in place of the shell's (a variable the service was installed without is left out too)
+    for (const k of SERVICE_ENV) delete process.env[k]
+    Object.assign(process.env, serviceFileEnv(service))
+  }
   const profile = service ? userDataDir() : c.profile
   const recording = async () => {
     let s: Status | null = null
@@ -381,9 +387,16 @@ async function installUpdate(c: Ctx): Promise<number> {
   // kefird again, on the new version (as before: by hand, or as a service, whose file now names the new version's files)
   let restarted: string | null = null
   if (service || wasRunning) {
+    const why = (e: unknown) => ((e as { stderr?: string }).stderr || (e as Error).message).trim().split('\n').pop() ?? ''
     try { await exec(kefir, ['daemon', service ? 'install' : 'start'], { timeout: 120_000 }) } catch (e) {
-      const error = ((e as { stderr?: string }).stderr || (e as Error).message).trim().split('\n').pop() ?? ''
-      restarted = service ? t('kefird could not be installed again as a service ({error}): kefir daemon install', { error }) : t('kefird could not be started again ({error}): kefir daemon start', { error })
+      const error = why(e)
+      restarted = t('kefird could not be started again ({error}): kefir daemon start', { error })
+      // a service that could not be installed again is removed (daemon install leaves nothing half done): kefird runs
+      // by hand meanwhile, so calls are still noticed, until kefir daemon install works
+      if (service) {
+        restarted = t('kefird could not be installed again as a service ({error}): kefir daemon install', { error })
+        try { await exec(kefir, ['daemon', 'start'], { timeout: 120_000 }) } catch (e2) { restarted += `\n${t('kefird could not be started again ({error}): kefir daemon start', { error: why(e2) })}` }
+      }
     }
   }
   // the version before stays, for going back; one that cannot be removed now is removed by the next update

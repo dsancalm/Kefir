@@ -35,7 +35,7 @@ kefir-<version>-<target>/
   LICENSE, THIRD_PARTY_NOTICES.md, README.md, README.es.md
 ```
 
-- On macOS `yogurt-audio` (the recorder) and `yogurt-mac` are built with Kefir's `Info.plist` (`packages/release/macos`), so the permission prompts speak of Kefir, and signed ad hoc as `io.github.dsancalm.kefir.audio-helper` and `io.github.dsancalm.kefir.mac-helper`. There is no Apple Developer ID: macOS may ask for the permissions again after an update, since each build is a new signature.
+- On macOS `yogurt-audio` (the recorder) and `yogurt-mac` are built with Kefir's `Info.plist` (`packages/release/macos`), so that the permission prompts can speak of Kefir, and signed ad hoc as `io.github.dsancalm.kefir.audio-helper` and `io.github.dsancalm.kefir.mac-helper`. Whether macOS asks for the helper or for the app that runs kefird (the terminal, or node as a service) is checked in phase 6. There is no Apple Developer ID: macOS may ask for the permissions again after an update, since each build is a new signature.
 - On Linux the notes model's CUDA builds of node-llama-cpp are left out (about 520 MB); an NVIDIA card is used through Vulkan.
 - `node packages/release/package.mjs` makes the package for the computer it runs on, after `pnpm install`, `pnpm -C app native` and the Kefir build; `node packages/release/e2e.mjs` checks it. Kefir CI runs both on every pull request (on Linux with `--partial`, without whisper-server and parakeet-server, which it does not build).
 

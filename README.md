@@ -24,7 +24,7 @@ kefir start            # the first recording downloads the models
 ```
 
 - **Updates:** kefird checks once a day and `kefir status` says when there is a new version; `kefir update` installs it (the version before stays in `~/.kefir/versions`).
-- **macOS:** Kefir is not signed by Apple. Installed with the command above it runs as it is; a package downloaded with a browser needs `xattr -dr com.apple.quarantine <folder>` first. macOS asks for the microphone and the system audio the first time Kefir records, for the app that runs kefird (your terminal, or node when it runs as a service); `kefir doctor` says what is missing.
+- **macOS:** Kefir is not signed by Apple. Installed with the command above it runs as it is; a package downloaded with a browser needs `xattr -dr com.apple.quarantine <folder>` first. macOS asks for the microphone and the system audio the first time Kefir records, probably for the app that runs kefird (your terminal, or node when it runs as a service; still being checked); `kefir doctor` says what is missing.
 - **Uninstall:** `kefir daemon stop; kefir daemon uninstall; rm -rf ~/.kefir ~/.local/bin/kefir`. Your meetings stay in `~/Library/Application Support/Kefir` (Linux: `~/.local/share/kefir`) until you delete that folder too.
 
 ## What it does (v0.1)
