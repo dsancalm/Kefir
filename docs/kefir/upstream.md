@@ -49,4 +49,4 @@ Nothing Kefir installs or runs is called Yogurt; the source folders and files ke
 - Environment variables are `KEFIR_*` (Yogurt's `YOGURT_*`); the profile's database is `kefir.db`. A backup keeps Yogurt's format, with `yogurt.db` inside the zip, so each can read the other's.
 - What Yogurt's modules say (messages, errors, logs, locale tables) says Kefir: `app/kefir.vite.config.ts` turns "Yogurt" into "Kefir" in `app/src` as it builds, without changing those files.
 
-After a merge: `git grep -n "YOGURT_\|yogurt-audio\|yogurt-mac\|yogurt-system\|yogurt\.db" -- app/src app/scripts packages` shows new uses to rename (the folder names `app/native/yogurt-*`, the backup's `yogurt.db` in `backup.ts` and the Electron app's `yogurt-audio://` scheme stay).
+After a merge: `git grep -n "YOGURT_\|yogurt-audio\|yogurt-mac\|yogurt-system\|yogurt\.db" -- app/src app/scripts packages` shows new uses to rename, and `git grep -n "\"[^\"]*Yogurt" -- app/native` new messages in the helpers (the build changes only `app/src`) (the folder names `app/native/yogurt-*`, the backup's `yogurt.db` in `backup.ts` and the Electron app's `yogurt-audio://` scheme stay).

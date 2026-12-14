@@ -80,6 +80,6 @@ it('has no fixture layer or fictional announcement copy in shipped source', () =
   const source = fileURLToPath(new URL('../src/', import.meta.url))
   function files(dir: string): string[] { return readdirSync(dir, { withFileTypes:true }).flatMap(file => file.isDirectory() ? files(join(dir,file.name)) : [join(dir,file.name)]) }
   for (const file of files(source).filter(file => /\.(tsx?|json|css)$/.test(file))) {
-    expect(readFileSync(file,'utf8'), file).not.toMatch(/mockAnnouncements|MockAnnouncements|announcementPreview|KEFIR_MOCK_ANNOUNCEMENTS|This is a temporary announcement\.|Related notes|Weekly recap/)
+    expect(readFileSync(file,'utf8'), file).not.toMatch(/mockAnnouncements|MockAnnouncements|announcementPreview|YOGURT_MOCK_ANNOUNCEMENTS|This is a temporary announcement\.|Related notes|Weekly recap/)
   }
 })

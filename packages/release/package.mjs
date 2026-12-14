@@ -154,6 +154,8 @@ for (const dir of ['vad', 'speed', 'licenses', ...(mac ? [] : ['dict'])]) {
   if (!existsSync(join(res, dir))) { if (dir === 'vad' && partial) { console.warn('package: the VAD model left out (--partial)'); continue } fail(`app/resources/${dir} is missing: pnpm -C app native fetches it`) }
   cpSync(join(res, dir), join(root, 'app', 'resources', dir), { recursive: true })
 }
+// no package has node-llama-cpp's CUDA builds (left out above on Linux, none on a Mac), so not their licence either
+rmSync(join(root, 'app', 'resources', 'licenses', 'NVIDIA-CUDA-runtime.txt'), { force: true })
 
 // 4. Node.js, checked against the sha256 nodejs.org publishes
 const nodeName = `node-v${NODE_VERSION}-${target}`

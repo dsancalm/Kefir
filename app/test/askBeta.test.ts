@@ -78,5 +78,5 @@ it('Ask uses tool calls for everyone: no Beta switch for it, and settings saved 
   // the stand-in model of test mode makes no tool calls, so tests ask the one-shot way it can answer
   expect(source).toContain('agentEnabled: () => !isFake() && agentEnabled(')
   expect(source).not.toContain("'askAgent'")
-  expect(source).not.toContain('KEFIR_ASK_AGENT')
+  expect(source).not.toContain('YOGURT_ASK_AGENT')
 })
