@@ -8,6 +8,7 @@
 //     app/node_modules/         app/package.json's dependencies (what the build leaves outside), for this system only
 //     app/resources/            the helpers Kefir runs (on a Mac kefir-audio and kefir-mac rebuilt with Kefir's
 //                               Info.plist and signed ad hoc as io.github.dsancalm.kefir.*), the VAD model, licences
+//     Kefir.app/                (Mac only) the launcher kefird runs under, so macOS asks for the permissions for Kefir
 //     kefir-release.json        version, target and commit (kefir update and install.sh read it)
 //     LICENSE, THIRD_PARTY_NOTICES.md, README.md, README.es.md
 // The folders keep the repo's layout, so the paths Yogurt's modules take from __dirname (../../resources) still work.
@@ -149,6 +150,17 @@ if (mac) {
     console.log(`built ${helper} with Kefir's Info.plist, signed ad hoc as ${id}`)
   }
   for (const h of ['whisper-server', 'parakeet-server']) if (existsSync(join(binOut, h))) run('codesign', ['--force', '--sign', '-', '--identifier', `io.github.dsancalm.kefir.${h}`, join(binOut, h)])
+  // Kefir.app: what runs kefird (packages/daemon/src/service.ts), so the Mac asks for the microphone and the call's sound
+  // for Kefir instead of node (macos/launcher.c says why). Signed ad hoc without the
+  // hardened runtime; its Info.plist names no version, so an update that leaves launcher.c alone should build the same app (with the same Xcode; not checked)
+  const bundle = join(root, 'Kefir.app'), exe = join(bundle, 'Contents', 'MacOS', 'Kefir'), appInfo = join(here, 'macos', 'app.plist')
+  mkdirSync(dirname(exe), { recursive: true })
+  cpSync(appInfo, join(bundle, 'Contents', 'Info.plist'))
+  run('xcrun', ['clang', '-O2', '-Wall', '-Werror', '-target', 'arm64-apple-macos14.4', join(here, 'macos', 'launcher.c'), '-o', exe, '-Wl,-sectcreate,__TEXT,__info_plist,' + appInfo])
+  run('codesign', ['--force', '--sign', '-', '--identifier', 'io.github.dsancalm.kefir', bundle])
+  const signedApp = spawnSync('codesign', ['-dv', bundle], { encoding: 'utf8' }).stderr
+  if (!signedApp.includes('Identifier=io.github.dsancalm.kefir\n') || /flags=.*runtime/.test(signedApp)) fail(`Kefir.app is not signed ad hoc as io.github.dsancalm.kefir without the hardened runtime:\n${signedApp}`)
+  console.log('built Kefir.app (the launcher kefird runs under), signed ad hoc as io.github.dsancalm.kefir')
 }
 for (const dir of ['vad', 'speed', 'licenses', ...(mac ? [] : ['dict'])]) {
   if (!existsSync(join(res, dir))) { if (dir === 'vad' && partial) { console.warn('package: the VAD model left out (--partial)'); continue } fail(`app/resources/${dir} is missing: pnpm -C app native fetches it`) }

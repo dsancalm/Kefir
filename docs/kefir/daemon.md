@@ -16,7 +16,7 @@ node app/out/kefir/kefird.js uninstall
 
 ## What it does
 
-- **Profile:** `~/Library/Application Support/Kefir` (macOS) or `~/.local/share/kefir` (Linux), mode `0700`. One `kefird` per profile (`kefird.pid`); a second one exits with 0.
+- **Profile:** `~/.kefir` (macOS and Linux; the folder install.sh installs Kefir in), mode `0700`. One `kefird` per profile (`kefird.pid`); a second one exits with 0.
 - **Recording:** the mic and the call with Yogurt's helpers. When it stops, the recording is transcribed (never live) and the notes are written. As in Yogurt, voices are told apart (Speaker 1, 2…) in a room recorded on one mic; on a call the other side stays one speaker until names come from the call window (v1.1).
 - **Models:** picked for the computer as Yogurt does, and downloaded the first time a recording needs them. `status` shows the progress. A failed download is tried again by itself (after 1, 5, then every 10 minutes) and at the next `start`. Downloads use Node's own `fetch`, without Yogurt's system-proxy support.
 - **Call detection** (`detect`): `off`, `notify` (default: a notification when a call starts) or `auto` (records the call). A recording of a call (started by `auto`, or by `start` while a call app holds the mic) stops by itself when the call ends; one started with no call on the mic never does.

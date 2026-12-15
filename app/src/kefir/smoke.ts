@@ -39,7 +39,7 @@ async function main() {
   // without Electron, and without KEFIR_USER_DATA: Kefir's own profile, not Yogurt's
   const own = process.env.KEFIR_USER_DATA === undefined
   if (own) {
-    check(/[/\\](Kefir|kefir)$/.test(userDataDir()), `outside Electron the profile is Kefir's (${userDataDir()})`)
+    check(/[/\\]\.kefir$/.test(userDataDir()), `outside Electron the profile is Kefir's ~/.kefir (${userDataDir()})`)
     process.env.KEFIR_USER_DATA = mkdtempSync(join(tmpdir(), 'kefir-smoke-'))
   }
   const profile = userDataDir()

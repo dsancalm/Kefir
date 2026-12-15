@@ -5,12 +5,10 @@ import { homedir } from 'node:os'
 import { isAbsolute, join } from 'node:path'
 
 /**
- * Kefir (this core in plain Node, without Electron) keeps a profile of its own, apart from Yogurt's:
- * ~/Library/Application Support/Kefir on a Mac, $XDG_DATA_HOME/kefir (~/.local/share/kefir) on Linux
+ * Kefir (this core in plain Node, without Electron) keeps a profile of its own, apart from Yogurt's: ~/.kefir, on a Mac
+ * and on Linux, the folder install.sh puts Kefir in (versions/, current, backups/), so everything Kefir keeps is in one place
  */
-const kefirDataDir = (): string => process.platform === 'darwin'
-  ? join(homedir(), 'Library', 'Application Support', 'Kefir')
-  : join(process.env.XDG_DATA_HOME || join(homedir(), '.local', 'share'), 'kefir')
+const kefirDataDir = (): string => join(homedir(), '.kefir')
 
 /** One profile folder however Yogurt is started (dev, packaged): ~/Library/Application Support/Yogurt. KEFIR_USER_DATA uses a separate one (tests) */
 export const userDataDir = (): string => process.env.KEFIR_USER_DATA ?? (electron.app ? join(electron.app.getPath('appData'), 'Yogurt') : kefirDataDir())

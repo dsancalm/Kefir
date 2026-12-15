@@ -7,7 +7,7 @@
 // Nothing outside a temporary folder is touched (no real service is installed). Exits 0 when every check passes.
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { copyFileSync, cpSync, createReadStream, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
+import { copyFileSync, cpSync, createReadStream, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
@@ -37,7 +37,7 @@ const home = join(work, 'kefir'), bin = join(work, 'bin'), profile = join(work, 
 const env = { ...process.env, LANG: 'C', LC_ALL: '', LC_MESSAGES: '', KEFIR_HOME: home, KEFIR_BIN_DIR: bin, KEFIR_DOWNLOAD_BASE: `file://${release}`,
   KEFIR_FAKE: '1', KEFIR_USER_DATA: profile, KEFIR_LANGUAGES: 'en-US', KEFIR_NO_UPDATE_CHECK: '1' }
 const sh = (cmd, args, extra = {}) => new Promise((resolve) => {
-  execFile(cmd, args, { env: { ...env, ...extra }, timeout: 300_000, maxBuffer: 1 << 24 }, (err, out, errOut) => resolve({ code: err ? (typeof err.code === 'number' ? err.code : -1) : 0, out, err: errOut }))
+  execFile(cmd, args, { env: { ...env, ...extra }, timeout: 300_000, maxBuffer: 1 << 24 }, (err, out, errOut) => resolve({ code: err ? (typeof err.code === 'number' ? err.code : -1) : 0, signal: err?.signal ?? null, out, err: errOut }))
 })
 const kefir = (args, extra) => sh(join(bin, 'kefir'), args, extra)
 const json = async (args, extra) => { const r = await kefir([...args, '--json'], extra); if (r.code !== 0) throw new Error(`kefir ${args.join(' ')} exited ${r.code}: ${r.err}`); return JSON.parse(r.out) }
@@ -101,6 +101,7 @@ async function main() {
   check(r.code === 0, `kefir daemon start runs kefird from the package (${r.err.trim() || 'ok'})`)
   let s = await json(['status'])
   check(s.version === version && s.fake === true, `kefird ${s.version} answers`)
+  if (process.platform === 'darwin') await underKefirApp(s.pid)
   check((await kefir(['daemon', 'stop'])).code === 0, 'kefir daemon stop')
 
   // an older Kefir, installed the same way: a copy of this one that says it is 0.0.9
@@ -146,6 +147,30 @@ async function main() {
   check((await kefir(['daemon', 'stop'])).code === 0, 'kefir daemon stop')
   if (process.platform === 'linux') await asService(api)
   await toVersion(api)
+}
+
+/**
+ * On a Mac kefird runs under Kefir.app's program, so macOS asks for the microphone for Kefir (the Node.js from nodejs.org,
+ * run straight by launchd, was refused it without being asked: its hardened runtime has no audio-input entitlement).
+ * The permission prompt itself can't be seen here; what macOS will ask it for can: kefird's responsible process.
+ */
+async function underKefirApp(pid) {
+  const app = join(home, 'current', 'Kefir.app'), exe = join(app, 'Contents', 'MacOS', 'Kefir')
+  const signed = await sh('codesign', ['-dv', app])
+  check(existsSync(exe) && signed.err.includes('Identifier=io.github.dsancalm.kefir\n') && !/flags=.*runtime/.test(signed.err), `Kefir.app is in the package, signed ad hoc as io.github.dsancalm.kefir without the hardened runtime (${signed.err.trim().split('\n').join(' / ')})`)
+  check(readFileSync(join(app, 'Contents', 'Info.plist'), 'utf8').includes('NSMicrophoneUsageDescription'), "Kefir.app's Info.plist says why it uses the microphone")
+  const node = join(home, 'current', 'node', 'bin', 'node')
+  let r = await sh(exe, [node, '-e', 'process.exit(3)'])
+  check(r.code === 3, `Kefir.app's program ends as its command ended (exit ${r.code}, ${r.err.trim() || 'no errors'})`)
+  r = await sh(exe, [node, '-e', 'process.kill(process.pid, "SIGTERM")'])
+  check(r.signal === 'SIGTERM' || r.code === 143, `and when its command is ended by a signal (${r.signal ?? r.code})`)
+  r = await sh('ps', ['-o', 'command=', '-p', (await sh('ps', ['-o', 'ppid=', '-p', String(pid)])).out.trim()])
+  check(r.out.trim().startsWith(realpathSync(exe)), `kefir daemon start runs kefird under Kefir.app (its parent: ${r.out.trim()})`)
+  // macOS asks for (and keeps) a permission for the responsible process; launchctl procinfo needs root
+  r = await sh('sudo', ['-n', 'launchctl', 'procinfo', String(pid)])
+  const responsible = /responsible path = (.+)/.exec(r.out)?.[1]?.trim()
+  if (r.code !== 0 && !process.env.CI) { console.log(`skip what macOS asks the permissions for: sudo -n launchctl procinfo needs root (${r.err.trim()})`); return }
+  check(responsible === realpathSync(exe) || responsible?.endsWith('/Kefir.app/Contents/MacOS/Kefir'), `macOS asks the permissions for Kefir.app, not the terminal or node (responsible path: ${responsible ?? (r.out.split('\n').filter((l) => /responsib/.test(l)).join(' / ') || r.err.trim())})`)
 }
 
 /** kefir update --to: to a beta (a pre-release, which releases/latest never gives), and back to the release, with a backup */
@@ -229,7 +254,7 @@ async function asService(api) {
   check(r.code === 0 && current() === join('versions', version), `kefir update installs ${version} with kefird as a service (${(r.out + r.err).trim().split('\n').join(' / ')})`)
   check(Boolean(unit()?.includes(`/versions/${version}/`)) && !unit()?.includes(`/versions/${OLD}/`), 'the service now runs the new version\'s files')
   check(await runningOn() === version, `the service's kefird is ${version}, on the service's profile`)
-  check(!existsSync(join(svcHome, '.local', 'share', 'kefir')), 'the shell\'s own profile was left alone')
+  check(!existsSync(join(svcHome, '.kefir')), 'the shell\'s own profile was left alone')
 
   // the service cannot be installed again: kefird runs by hand meanwhile, and the user is told to run kefir daemon install
   await older()

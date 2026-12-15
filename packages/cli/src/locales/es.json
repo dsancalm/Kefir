@@ -47,7 +47,7 @@
   "Only needed for the languages Parakeet does not cover": "Solo hace falta para los idiomas que Parakeet no cubre",
   "Call audio access": "Acceso al audio de la llamada",
   "macOS asks the first time Kefir records": "macOS lo pide la primera vez que Kefir graba",
-  "Allow it in System Settings → Privacy & Security → {pane}, for the app that runs kefird (your terminal, or node as a service): open \"{url}\"": "Permítelo en Ajustes del Sistema → Privacidad y seguridad → {pane}, para la app que ejecuta kefird (tu terminal, o node como servicio): open \"{url}\"",
+  "Allow it in System Settings → Privacy & Security → {pane}, for Kefir (for the terminal or node that runs kefird in a build from the repository): open \"{url}\"": "Permítelo en Ajustes del Sistema → Privacidad y seguridad → {pane}, para Kefir (en una compilación desde el repositorio, para la terminal o el node que ejecuta kefird): open \"{url}\"",
   "Microphones": "Micrófonos",
   "could not list them": "no se han podido listar",
   "Is PipeWire (or PulseAudio) running, with a microphone?": "¿Está en marcha PipeWire (o PulseAudio) y hay un micrófono?",

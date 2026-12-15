@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { install, LABEL, launchdPlist, plistPath, serviceFileEnv, startService, systemdUnit, uninstall, unitPath } from '../src/service'
+import { install, LABEL, launchdPlist, macLauncher, plistPath, serviceFileEnv, startService, systemdUnit, uninstall, unitPath } from '../src/service'
 
 const dirs: string[] = []
 const home = () => { const d = mkdtempSync(join(tmpdir(), 'kefir-svc-')); dirs.push(d); return d }
@@ -10,7 +10,7 @@ afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, f
 const launch = { node: '/opt/kefir/node/bin/node', script: '/opt/kefir/app/out/kefir/kefird.js', env: { KEFIR_RESOURCES: '/opt/kefir/resources' } }
 
 describe('the launchd agent (macOS)', () => {
-  const plist = launchdPlist(launch, '/Users/dioni/Library/Application Support/Kefir/logs')
+  const plist = launchdPlist(launch, '/Users/dioni/.kefir/logs')
   it('runs this Node with kefird and its environment, at login', () => {
     expect(plist).toContain(`<key>Label</key><string>${LABEL}</string>`)
     expect(plist).toMatch(/<array>\s*<string>\/opt\/kefir\/node\/bin\/node<\/string>\s*<string>\/opt\/kefir\/app\/out\/kefir\/kefird.js<\/string>\s*<\/array>/)
@@ -23,6 +23,19 @@ describe('the launchd agent (macOS)', () => {
   it('writes the log only to its own rotating file, and gives a clean stop the time to save the recording', () => {
     expect(plist).toContain('<key>KEFIR_LOG_STDOUT</key><string>0</string>')
     expect(plist).toContain('<key>ExitTimeOut</key><integer>60</integer>')
+  })
+  // run by Kefir.app's program, macOS asks for the microphone for Kefir: node from nodejs.org, run straight, was refused
+  // the microphone without being asked (its hardened runtime lacks the audio-input entitlement)
+  it("runs node and kefird under Kefir.app's program when there is one", () => {
+    const withApp = launchdPlist({ ...launch, launcher: '/opt/kefir/Kefir.app/Contents/MacOS/Kefir' }, '/l')
+    expect(withApp).toMatch(/<array>\s*<string>\/opt\/kefir\/Kefir.app\/Contents\/MacOS\/Kefir<\/string>\s*<string>\/opt\/kefir\/node\/bin\/node<\/string>\s*<string>\/opt\/kefir\/app\/out\/kefir\/kefird.js<\/string>\s*<\/array>/)
+  })
+  it("finds Kefir.app in kefird's package on a Mac only, and only when it is there", () => {
+    const script = '/u/.kefir/versions/0.1.1/app/out/kefir/kefird.js', app = '/u/.kefir/versions/0.1.1/Kefir.app/Contents/MacOS/Kefir'
+    expect(macLauncher(script, { platform: 'darwin', exists: (f) => f === app })).toBe(app)
+    // a build from the repository has none: node runs kefird as before
+    expect(macLauncher(script, { platform: 'darwin', exists: () => false })).toBeUndefined()
+    expect(macLauncher(script, { platform: 'linux', exists: () => true })).toBeUndefined()
   })
   it('escapes XML in paths', () => {
     expect(launchdPlist({ ...launch, script: '/a&b/<k>.js' }, '/l')).toContain('<string>/a&amp;b/&lt;k&gt;.js</string>')

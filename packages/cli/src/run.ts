@@ -14,10 +14,10 @@ import type { Meeting } from '../../../app/src/main/store'
 import type { MicsView } from '../../../app/src/shared/types'
 import { call, DaemonError, DaemonTimeoutError, NoDaemonError } from '../../daemon/src/client'
 import { logFile, socketFile, systemLanguages } from '../../daemon/src/config'
-import { install, installedService, SERVICE_ENV, serviceEnv, serviceFileEnv, uninstall } from '../../daemon/src/service'
+import { install, installedService, macLauncher, SERVICE_ENV, serviceEnv, serviceFileEnv, uninstall } from '../../daemon/src/service'
 import { newer, releasesUrl } from '../../daemon/src/updates'
 import { isStopping, outLog, startDaemon, status, stopDaemon } from './daemonctl'
-import { configText, devicesText, doctorText, exportText, listText, pendingNote, percent, shortId, showText, statusText, type Check, type Shown, type Status } from './format'
+import { configText, devicesText, doctorText, exportText, listText, modelsText, pendingNote, shortId, showText, statusText, type Check, type Shown, type Status } from './format'
 import { cliLanguage, t, useLanguage } from './i18n'
 import { fetchPackage, installation, isVersion, packageOf, prune, readRelease, switchTo, unpack } from './update'
 
@@ -237,7 +237,7 @@ const COMMANDS: Record<string, Command> = {
           // one started by hand gives way to the service's
           const wasRunning = await stopDaemon(c.profile)
           let file: string
-          try { file = install({ node: process.execPath, script, env: serviceEnv() }, { logDir: join(c.profile, 'logs') }) } catch (e) {
+          try { file = install({ node: process.execPath, script, env: serviceEnv(), launcher: macLauncher(script) }, { logDir: join(c.profile, 'logs') }) } catch (e) {
             // nothing half done: no service file left for `daemon start` to trip on, and kefird back as it was
             try { uninstall() } catch { /* uninstall removes the file even when launchctl or systemctl fail */ }
             if (wasRunning) await startDaemon({ profile: c.profile, script, service: () => false })
@@ -314,7 +314,7 @@ async function doctor(c: Ctx): Promise<{ checks: Check[]; running: boolean }> {
         ok: a === 'granted' ? true : a === 'unknown' ? 'warn' : false, what: kind === 'mic' ? t('Microphone access') : t('Call audio access'), detail: ACCESS[a](),
         ...(a === 'granted' ? {} : { fix: a === 'unknown'
           ? t('macOS asks the first time Kefir records')
-          : t('Allow it in System Settings → Privacy & Security → {pane}, for the app that runs kefird (your terminal, or node as a service): open "{url}"', { pane: panes[kind], url: SETTINGS_URL[kind] }) }),
+          : t('Allow it in System Settings → Privacy & Security → {pane}, for Kefir (for the terminal or node that runs kefird in a build from the repository): open "{url}"', { pane: panes[kind], url: SETTINGS_URL[kind] }) }),
       })
     }
   }
@@ -323,7 +323,7 @@ async function doctor(c: Ctx): Promise<{ checks: Check[]; running: boolean }> {
   checks.push({ ok: mics > 0, what: t('Microphones'), detail: mics < 0 ? t('could not list them') : String(mics), ...(mics > 0 ? {} : { fix: process.platform === 'linux' ? t('Is PipeWire (or PulseAudio) running, with a microphone?') : t('Connect a microphone, or check the permission above') }) })
   const m = s.models
   checks.push({ ok: m.phase === 'error' ? false : m.phase === 'downloading' || m.phase === 'checking' ? 'warn' : true, what: t('Models'),
-    detail: m.phase === 'idle' ? t('not downloaded yet; they download at the first recording') : m.phase === 'error' ? m.message ?? '?' : m.phase === 'downloading' ? t('downloading ({percent})', { percent: percent(m.fraction) }) : m.phase,
+    detail: m.phase === 'idle' ? t('not downloaded yet; they download at the first recording') : m.phase === 'error' ? m.message ?? '?' : modelsText(m),
     ...(m.phase === 'error' ? { fix: t('They are tried again by themselves, and at the next kefir start. Check the network and the free disk space') } : {}) })
   if (s.voices.phase === 'failed') checks.push({ ok: 'warn', what: t('Voice model'), detail: t('the download failed; it is tried again by itself') })
   checks.push({ ok: true, what: 'Socket', detail: c.sock })
